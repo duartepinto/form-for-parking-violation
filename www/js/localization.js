@@ -1,7 +1,7 @@
 // LOCALIZATION/GPS/Contacts
 // OSM stands for Open Street Maps
 
-/* global app, $ */
+/* global app, $, L */
 
 app.localization = (function (thisModule) {
   let Latitude, Longitude
@@ -96,6 +96,7 @@ app.localization = (function (thisModule) {
           lon: longitude,
           format: 'json',
           namedetails: 1,
+          layer: 'address', // the nearest address rather than shop or other place, more often with a house number
           'accept-language': 'pt'
         },
         dataType: 'json',
@@ -120,7 +121,12 @@ app.localization = (function (thisModule) {
         GPSLoadingOnFields(false)
         PositionError()
       } else {
-        const addressFromOSM = res[0].value.address
+        const placeFromOSM = res[0].value
+        const addressFromOSM = placeFromOSM.address
+        // a house number far from the location would be wrong
+        if (L.latLng(latitude, longitude).distanceTo([placeFromOSM.lat, placeFromOSM.lon]) > HOUSE_NUMBER_MAX_DISTANCE_M) {
+          delete addressFromOSM.house_number
+        }
         let addressFromGeoPtApi
         // from app.main.urls.geoApi.ptApi
         if (res[1].status !== 'fulfilled') {
@@ -139,6 +145,8 @@ app.localization = (function (thisModule) {
       }
     })
   }
+
+  const HOUSE_NUMBER_MAX_DISTANCE_M = 60
 
   function getAuthoritiesFromAddress (addressFromOSM, addressFromGeoPtApi) {
     thisModule.AUTHORITIES = []
