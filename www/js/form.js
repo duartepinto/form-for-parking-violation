@@ -139,6 +139,7 @@ app.form = (function (thisModule) {
 
     console.log('#generate_message goes', to_break)
     if (to_break) {
+      app.fieldStates.showMissing()
       if (count === 1) {
         $.jAlert({
           title: 'Erro!',
@@ -330,6 +331,7 @@ app.form = (function (thisModule) {
     } else {
       setPortuguesePlateInput()
     }
+    app.fieldStates.refresh()
   })
 
   // matrícula estrangeira, matrículas da GNR, etc.
@@ -338,7 +340,6 @@ app.form = (function (thisModule) {
     $('#plate').attr('placeholder', '')
     $('#plate').removeClass('mandatory')
     $('#plate').attr('maxlength', '')
-    $('#plate').css('border-color', '')
   }
 
   function setPortuguesePlateInput () {
@@ -346,19 +347,12 @@ app.form = (function (thisModule) {
     $('#plate').attr('placeholder', 'XX\u2013XX\u2013XX')
     $('#plate').addClass('mandatory')
     $('#plate').attr('maxlength', '8')
-
-    if (!isCarPlateOK() && !DEBUG) {
-      $('#plate').css('border-color', 'red')
-    } else {
-      $('#plate').css('border-color', '')
-    }
   }
 
-  // formats as XX–XX–XX while typing; a dash only goes between two pairs, so it can be deleted
+  // XX–XX–XX, with a dash only between two pairs so that it can be deleted
   function plateOnInput () {
     const value = this.value
     const caret = this.selectionStart
-    // the caret is kept after the same letter or digit it was after
     const charsBeforeCaret = Math.min(6, value.slice(0, caret).replace(/[^a-zA-Z0-9]/g, '').length)
 
     const chars = value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
@@ -369,14 +363,7 @@ app.form = (function (thisModule) {
       this.setSelectionRange(newCaret, newCaret)
     }
 
-    if (!isCarPlateOK()) {
-      $(this).css('border-color', 'red')
-      app.vehicles.plateChanged(null)
-    } else {
-      $(this).css('border-color', '')
-      // replace long dashes by normal dashes, ex: AA-00-00
-      app.vehicles.plateChanged($(this).val().replace(/\u2013/g, '-'))
-    }
+    app.vehicles.plateChanged(isCarPlateOK() ? this.value.replace(/\u2013/g, '-') : null)
   }
 
   // detects if the car plate is correctly filled in
@@ -483,22 +470,6 @@ app.form = (function (thisModule) {
     })
   }())
 
-  $('#carmake').on('input', function () {
-    if ($(this).val() === '' && !DEBUG) {
-      $(this).css('border-color', 'red')
-    } else {
-      $(this).css('border-color', '')
-    }
-  })
-
-  $('#carmodel').on('input', function () {
-    if ($(this).val() === '' && !DEBUG) {
-      $(this).css('border-color', 'red')
-    } else {
-      $(this).css('border-color', '')
-    }
-  })
-
   /* ********************************************************************** */
   /* ********************* DATE OF OCCURRENCE ***************************** */
   $.datepicker.setDefaults({
@@ -509,34 +480,10 @@ app.form = (function (thisModule) {
   })
   $('#date').datepicker()
 
-  $('#date, #time').on('input keyup keypress focusout', function () {
-    if ($(this).val() === '' && !DEBUG) {
-      $(this).css('border-color', 'red')
-    } else {
-      $(this).css('border-color', '')
-    }
-  })
-
   /* ********************************************************************** */
   /* ********************* LOCAL OF OCCURRENCE **************************** */
-  $('#locality, #municipality').on('input', function () {
-    if ($(this).val() === '' && !DEBUG) {
-      $(this).css('border-color', 'red')
-    } else {
-      $(this).css('border-color', '')
-    }
-  })
-
   $('#locality, #municipality').on('focusout', function () {
     app.localization.getAuthoritiesFromAddress()
-  })
-
-  $('#street').on('input', function () {
-    if ($(this).val() === '' && !DEBUG) {
-      $(this).css('border-color', 'red')
-    } else {
-      $(this).css('border-color', '')
-    }
   })
 
   /* Pull to Refresh function */
@@ -630,6 +577,7 @@ app.form = (function (thisModule) {
   thisModule.isMessageReady = isMessageReady
   thisModule.setPortuguesePlateInput = setPortuguesePlateInput
   thisModule.isArrayAValidPlate = isArrayAValidPlate
+  thisModule.isCarPlateOK = isCarPlateOK
   /* ======================================== */
   thisModule.startSpinner = startSpinner
   thisModule.stopSpinner = stopSpinner

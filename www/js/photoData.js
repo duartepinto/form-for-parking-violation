@@ -111,9 +111,9 @@ app.photoData = (function (thisModule) {
   }
 
   function setFormDate (date) {
-    $('#date').datepicker('setDate', date).css('border-color', '')
+    $('#date').datepicker('setDate', date)
     $('#time').val(app.functions.pad(date.getHours(), 2) + ':' + app.functions.pad(date.getMinutes(), 2))
-      .css('border-color', '')
+    app.fieldStates.refresh()
   }
 
   function formatDistance (meters) {

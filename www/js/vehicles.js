@@ -1,4 +1,4 @@
-/* global app, $, CARROS_MATRICULAS_API */
+/* global app, $, CAR_LIST, CARROS_MATRICULAS_API */
 
 // Plates detected on the photos, and make and model from the official vehicle database (CARROS_MATRICULAS_API)
 app.vehicles = (function (thisModule) {
@@ -61,8 +61,8 @@ app.vehicles = (function (thisModule) {
     plateAutoFilled = false
     formPlate = plate
     resetMakeModelIfOtherVehicle(plate)
-    checkMismatch()
     renderChoices()
+    app.fieldStates.refresh()
 
     if (plate) {
       lookup(plate).then(info => {
@@ -73,7 +73,7 @@ app.vehicles = (function (thisModule) {
           $('#carmake').val(info.make).trigger('input')
           $('#carmodel').val(info.model).trigger('input')
         }
-        checkMismatch()
+        app.fieldStates.refresh()
       })
     }
   }
@@ -144,41 +144,69 @@ app.vehicles = (function (thisModule) {
     $choices.removeClass('d-none')
   }
 
-  function checkMismatch () {
+  // why the plate, make or model may be wrong, or null, see app.fieldStates
+  // when the plate is not in the official database only the plate warns, and the make and model must be in CAR_LIST
+  function getWarning (fieldId, value) {
     const official = formPlate && infos[formPlate]
-    const make = $('#carmake').val()
-    const model = $('#carmodel').val()
-    if (!official || (!make && !model) ||
-        (isSameName(make, official.make) && isSameName(model, official.model))) {
-      $('#vehicle_mismatch').addClass('d-none')
-      return
+    switch (fieldId) {
+      case 'plate':
+        if ($('#free_plate').is(':checked')) {
+          return 'Formato livre, não confirmada no registo oficial'
+        }
+        return formPlate && infos[formPlate] === null ? 'Não confirmada no registo oficial' : null
+      case 'carmake':
+        if (official) {
+          return isSameName(value, official.make) ? null : `Diferente do registo oficial: ${official.make}`
+        }
+        return findBrand(value) ? null : 'Marca desconhecida'
+      case 'carmodel': {
+        if (official) {
+          return isSameName(value, official.model) ? null : `Diferente do registo oficial: ${official.model}`
+        }
+        // the model may be more detailed than the list, ex: "Corsa 1.2"
+        const brand = findBrand($('#carmake').val())
+        return brand && !brand.models.some(model => startsWithName(value, model))
+          ? 'Modelo desconhecido para esta marca'
+          : null
+      }
     }
-    $('#vehicle_mismatch_text').text(`Registo oficial: ${official.make} ${official.model}.`.replace(' .', '.'))
-    $('#vehicle_mismatch').removeClass('d-none')
+    return null
   }
 
-  // ignoring case, accents and spaces, and when one contains the other, ex: "Corsa" and "Corsa 1.2"
+  // ex: "Mercedes" -> { brand: 'Mercedes-Benz', models: [...] }
+  function findBrand (make) {
+    if (typeof CAR_LIST === 'undefined' || !nameWords(make).length) {
+      return undefined
+    }
+    return CAR_LIST.find(car => nameWords(car.brand).join(' ') === nameWords(make).join(' ')) ||
+      CAR_LIST.find(car => isSameName(car.brand, make))
+  }
+
+  // ex: "Corsa" and "Corsa 1.2" match, "Golf" and "Golfo" do not; an empty name matches any
   function isSameName (a, b) {
-    const normalize = s => (s || '').normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
-    const na = normalize(a)
-    const nb = normalize(b)
-    return !na || !nb || na.includes(nb) || nb.includes(na)
+    return !nameWords(a).length || !nameWords(b).length || startsWithName(a, b) || startsWithName(b, a)
+  }
+
+  function startsWithName (name, start) {
+    const words = nameWords(name)
+    const startWords = nameWords(start)
+    return startWords.length > 0 && startWords.every((word, i) => word === words[i])
+  }
+
+  // ex: "Mercedes-Benz Classe A" -> ['mercedes', 'benz', 'classe', 'a']
+  function nameWords (name) {
+    return (name || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
   }
 
   $('#carmake, #carmodel').on('input change', function () {
     makeModelPlate = $('#carmake').val() || $('#carmodel').val() ? formPlate : null
-    checkMismatch()
-  })
-
-  $('#vehicle_mismatch_use').on('click', function () {
-    const official = infos[formPlate]
-    $('#carmake').val(official.make).trigger('input')
-    $('#carmodel').val(official.model).trigger('input')
+    app.fieldStates.refresh() // the model is checked against the make
   })
 
   thisModule.addDetected = addDetected
   thisModule.forget = forget
   thisModule.plateChanged = plateChanged
+  thisModule.getWarning = getWarning
 
   return thisModule
 })(app.vehicles || {})

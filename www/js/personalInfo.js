@@ -1,6 +1,6 @@
 /* eslint camelcase: off */
 
-/* global app, $, fetch, DEBUG */
+/* global app, $, fetch */
 
 app.personalInfo = (function (thisModule) {
   function init () {
@@ -53,15 +53,6 @@ app.personalInfo = (function (thisModule) {
 
   /* ********************************************************************** */
   /* ******************** NAME OF THE USER ******************************** */
-  // as the user writes his name, detects if the name is ok
-  $('#name').on('input', function () {
-    if (!isFullNameOK($(this).val()) && !DEBUG) {
-      $(this).css('border-color', 'red')
-    } else {
-      $(this).css('border-color', '')
-    }
-  })
-
   // detects if user has inserted full name
   function isFullNameOK (fullName) {
     // removes all non-alphabetic characters
@@ -95,49 +86,10 @@ app.personalInfo = (function (thisModule) {
   }
 
   /* ********************************************************************** */
-  /* ************************* EMAIL ************************************** */
-  $('#email').on('input', function () {
-    if (!validateEmail($(this).val()) && !DEBUG) {
-      $(this).css('border-color', 'red')
-    } else {
-      $(this).css('border-color', '')
-    }
-  })
-
-  /* ********************************************************************** */
-  /* ******************** ID NUMBER OF THE USER *************************** */
-  $('#id_number').on('input', function () {
-    if ($(this).val() === '' && !DEBUG) {
-      $(this).css('border-color', 'red')
-    } else {
-      $(this).css('border-color', '')
-    }
-  })
-
-  /* ********************************************************************** */
   /* ******************** ADDRESS OF THE USER ***************************** */
-  $('#address').on('input', function () {
-    if ($(this).val() === '' && !DEBUG) {
-      $(this).css('border-color', 'red')
-    } else {
-      $(this).css('border-color', '')
-    }
-  })
-
-  $('#address_city').on('input', function () {
-    if ($(this).val() === '' && !DEBUG) {
-      $(this).css('border-color', 'red')
-    } else {
-      $(this).css('border-color', '')
-    }
-  })
-
   // as the user writes Postal Code, detects if the name is ok
   $('#postal_code').on('input', function () {
-    if (!isPostalCodeOK()) {
-      $(this).css('border-color', 'red')
-    } else {
-      $(this).css('border-color', '')
+    if (isPostalCodeOK()) {
       // postal code is OK, get now locality/city from postal code
       fetch(`${app.main.urls.geoApi.ptApi}/cp/${$('#postal_code').val()}?json=1`)
         .then(r => r.json())
@@ -206,7 +158,8 @@ app.personalInfo = (function (thisModule) {
 
   thisModule.init = init
   thisModule.isFullNameOK = isFullNameOK
-  // thisModule.isPostalCodeOK = isPostalCodeOK
+  thisModule.isPostalCodeOK = isPostalCodeOK
+  thisModule.isEmailOK = email => Boolean(validateEmail(email))
 
   return thisModule
 })(app.personalInfo || {})

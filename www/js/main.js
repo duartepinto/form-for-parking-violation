@@ -102,14 +102,9 @@ app.main = (function (thisModule) {
 
     app.functions.updateDateAndTime()
 
-    $('input.mandatory').each(function () {
-      if (!DEBUG && $(this).val() === '') {
-        $(this).css('border-color', 'red')
-      }
-    })
-
-    $('#plate').css('border-color', '')
     app.form.setPortuguesePlateInput()
+    // shows which fields were already filled in, ex: personal data from storage
+    app.fieldStates.refresh()
 
     // this is used to get address on form, and for maps section
     app.localization.loadMapsApi()

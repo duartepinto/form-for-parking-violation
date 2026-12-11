@@ -1,6 +1,6 @@
 /* eslint camelcase: off */
 
-/* global app, cordova, $, device, ADMIN_DEVICE_UUIDs, DEBUG, fetch */
+/* global app, cordova, $, device, ADMIN_DEVICE_UUIDs, fetch */
 
 app.functions = (function (thisModule) {
   // to run on startup
@@ -38,13 +38,7 @@ app.functions = (function (thisModule) {
           $('#time').val(currentTime)
         })
         .finally(() => {
-          $('#date,#time').each(function () {
-            if (!DEBUG && $(this).val() === '') {
-              $(this).css('border-color', 'red')
-            } else {
-              $(this).css('border-color', '')
-            }
-          })
+          app.fieldStates.refresh()
           resolve()
         })
     })
@@ -98,9 +92,6 @@ app.functions = (function (thisModule) {
   }
 
   function setDebugValues () {
-    $('#plate').val('00\u2013XX\u201300')
-    $('#carmake').val('Opel')
-    $('#carmodel').val('Corsa')
     $('#penalties').val(['bicicletas']).trigger('change')
   }
 
