@@ -74,5 +74,9 @@
   "google-android-app-ids": {
     "from": "dist/google-app-ids.json",
     "to": "js/res/google-app-ids.json"
+  },
+  "exifr": {
+    "from": "dist/lite.umd.js",
+    "to": "js/res/exifr.js"
   }
 }

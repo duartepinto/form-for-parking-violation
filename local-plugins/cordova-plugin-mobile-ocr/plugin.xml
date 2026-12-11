@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        id="cordova-plugin-mobile-ocr"
+        version="4.0.0">
+
+  <name>Textocr</name>
+  <description>Recognizes the text on a photo with ML Kit text recognition</description>
+  <license>MIT</license>
+
+  <engines>
+    <engine name="cordova-android" version=">=10.0.0" />
+  </engines>
+
+  <js-module src="www/rectext.js" name="rectext">
+    <clobbers target="textocr" />
+  </js-module>
+
+  <platform name="android">
+    <config-file target="res/xml/config.xml" parent="/*">
+      <feature name="Textocr">
+        <param name="android-package" value="com.neutrinos.ocrplugin.Textocr"/>
+      </feature>
+    </config-file>
+
+    <!-- Google Play services downloads the text recognition model when the app is installed -->
+    <config-file target="AndroidManifest.xml" parent="/manifest/application">
+      <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr"/>
+    </config-file>
+
+    <source-file src="src/android/Textocr.java" target-dir="src/com/neutrinos/ocrplugin/" />
+    <!-- 19.0.2 needs minSdk 24, the app supports 23 -->
+    <framework src="com.google.android.gms:play-services-mlkit-text-recognition:19.0.1" />
+  </platform>
+</plugin>

@@ -22,14 +22,19 @@ app.localization = (function (thisModule) {
   })
 
   /* Geo location functions */
+  // so that a late answer from the GPS does not replace a newer location, ex: from a photo
+  let locationRequestId = 0
+
   function getGeolocation () {
+    const requestId = ++locationRequestId
     app.form.startSpinner()
 
     // detect if has Internet AND if the GoogleMaps API is loaded
     if (navigator.onLine) {
       GPSLoadingOnFields(true) // truns on loading icon on the fields
       const options = { timeout: 30000, enableHighAccuracy: true }
-      navigator.geolocation.getCurrentPosition(setCoordinates, PositionError, options)
+      const ifLatest = callback => arg => requestId === locationRequestId && callback(arg)
+      navigator.geolocation.getCurrentPosition(ifLatest(setCoordinates), ifLatest(PositionError), options)
     } else {
       console.error('Device Navigator not online')
       app.form.stopSpinner()
@@ -44,6 +49,13 @@ app.localization = (function (thisModule) {
     Longitude = longitude
     console.log('latitude, longitude: ', latitude, longitude)
     getAddressFromGPS(latitude, longitude) // Pass the latitude and longitude to get address.
+  }
+
+  function useCoordinates (latitude, longitude) {
+    ++locationRequestId
+    app.form.startSpinner()
+    GPSLoadingOnFields(true)
+    setCoordinates({ coords: { latitude, longitude } })
   }
 
   // to be used from outside of this module
@@ -74,6 +86,7 @@ app.localization = (function (thisModule) {
   thisModule.AUTHORITIES = [] // array of possible authorities applicable for that area
 
   function getAddressFromGPS (latitude, longitude) {
+    const requestId = locationRequestId
     // makes two parallel async GET requests
     Promise.allSettled([
       $.ajax({
@@ -98,6 +111,9 @@ app.localization = (function (thisModule) {
         crossDomain: true
       })
     ]).then(function (res) {
+      if (requestId !== locationRequestId) {
+        return // a newer location was requested meanwhile
+      }
       // from app.main.urls.geoApi.nominatimReverse
       if (res[0].status !== 'fulfilled') {
         console.error(app.main.urls.geoApi.nominatimReverse + ' returns empty')
@@ -118,7 +134,9 @@ app.localization = (function (thisModule) {
         getAuthoritiesFromAddress(addressFromOSM, addressFromGeoPtApi)
       }
     }).finally(() => {
-      app.form.stopSpinner()
+      if (requestId === locationRequestId) {
+        app.form.stopSpinner()
+      }
     })
   }
 
@@ -142,13 +160,11 @@ app.localization = (function (thisModule) {
     }
 
     if (addressFromOSM) {
-      if (addressFromOSM.road) {
-        $('#street').val(addressFromOSM.road) // nome da rua/avenida/etc.
-      }
-
-      if (addressFromOSM.house_number) {
-        $('#street_number').val(addressFromOSM.house_number)
-      }
+      // nome da rua/avenida/praça/etc.; cleared when missing, not to keep the one of a previous location
+      const street = ['road', 'pedestrian', 'square', 'footway', 'place']
+        .map(key => addressFromOSM[key]).find(Boolean)
+      $('#street').val(street || '')
+      $('#street_number').val(addressFromOSM.house_number || '')
 
       // get relevant address details to find police authority
       // see: https://nominatim.org/release-docs/latest/api/Output/#addressdetails
@@ -311,43 +327,13 @@ app.localization = (function (thisModule) {
     }
   }
 
-  // converts latitude, longitude coordinates from Degrees Minutes Second (DMS) to Decimal Degrees (DD)
-  // the input string of the DMS is on the format "52/1,0/1,376693/10000"
-  function convertDMSStringInfoToDD (gpsString, direction) {
-    let i, temp
-    const values = []
-
-    const gpsArray = gpsString.split(',')
-
-    for (i = 0; i < gpsArray.length; i++) {
-      // if the value is presented in ratio, example "376693/10000"
-      temp = gpsArray[i].split('/')
-      if (temp[1]) {
-        values[i] = parseFloat(temp[0]) / parseFloat(temp[1])
-      } else {
-        values[i] = parseFloat(gpsArray[i])
-      }
-    }
-
-    const deg = values[0]
-    const min = values[1]
-    const sec = values[2]
-
-    let dd = deg + min / 60 + sec / (60 * 60)
-
-    if (direction === 'S' || direction === 'W') {
-      dd = dd * -1
-    } // Don't do anything for N or E
-    return dd
-  }
-
   /* === Public methods to be returned === */
   thisModule.loadMapsApi = loadMapsApi
   thisModule.getGeolocation = getGeolocation
   thisModule.setCoordinates = setCoordinates
+  thisModule.useCoordinates = useCoordinates
   thisModule.getCoordinates = getCoordinates
   thisModule.getAuthoritiesFromAddress = getAuthoritiesFromAddress
-  thisModule.convertDMSStringInfoToDD = convertDMSStringInfoToDD
 
   return thisModule
 })(app.localization || {})

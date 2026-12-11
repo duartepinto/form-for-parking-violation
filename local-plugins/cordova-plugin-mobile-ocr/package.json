@@ -1,0 +1,10 @@
+{
+  "name": "cordova-plugin-mobile-ocr",
+  "version": "4.0.0",
+  "description": "Recognizes the text on a photo with ML Kit text recognition (Android). Based on NeutrinosPlatform/cordova-plugin-mobile-ocr",
+  "cordova": {
+    "id": "cordova-plugin-mobile-ocr",
+    "platforms": ["android"]
+  },
+  "license": "MIT"
+}

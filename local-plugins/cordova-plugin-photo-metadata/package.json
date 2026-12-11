@@ -1,0 +1,10 @@
+{
+  "name": "cordova-plugin-photo-metadata",
+  "version": "1.0.0",
+  "description": "Picks a photo from the gallery and returns a copy of the original, with its date and GPS location metadata (Android)",
+  "cordova": {
+    "id": "cordova-plugin-photo-metadata",
+    "platforms": ["android"]
+  },
+  "license": "GPL-3.0"
+}

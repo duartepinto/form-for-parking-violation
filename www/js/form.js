@@ -1,7 +1,7 @@
 /* eslint camelcase: off */
 /* eslint prefer-regex-literals: off */
 
-/* global app, $, CAR_LIST, DEBUG, CARROS_MATRICULAS_API */
+/* global app, $, CAR_LIST, DEBUG */
 
 app.form = (function (thisModule) {
   // JSON data from file js/json/municipalities.json
@@ -354,19 +354,28 @@ app.form = (function (thisModule) {
     }
   }
 
+  // formats as XX–XX–XX while typing; a dash only goes between two pairs, so it can be deleted
   function plateOnInput () {
-    $(this).val(function (index, value) {
-      if (value.length < 8) { // length of XX-XX-XX
-        return value.toUpperCase().replace(/\W/gi, '').replace(/(.{2})/g, '$1\u2013')
-      } else {
-        return value.toUpperCase().slice(0, 7) + value.toUpperCase().slice(7, 15).replace(/\W/gi, '')
-      }
-    })
+    const value = this.value
+    const caret = this.selectionStart
+    // the caret is kept after the same letter or digit it was after
+    const charsBeforeCaret = Math.min(6, value.slice(0, caret).replace(/[^a-zA-Z0-9]/g, '').length)
+
+    const chars = value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+    const formatted = (chars.match(/.{1,2}/g) || []).join('\u2013')
+    if (formatted !== value) {
+      this.value = formatted
+      const newCaret = charsBeforeCaret + Math.max(0, Math.floor((charsBeforeCaret - 1) / 2))
+      this.setSelectionRange(newCaret, newCaret)
+    }
+
     if (!isCarPlateOK()) {
       $(this).css('border-color', 'red')
+      app.vehicles.plateChanged(null)
     } else {
       $(this).css('border-color', '')
-      fillCarMakeAndModelFromPlate($(this).val())
+      // replace long dashes by normal dashes, ex: AA-00-00
+      app.vehicles.plateChanged($(this).val().replace(/\u2013/g, '-'))
     }
   }
 
@@ -384,62 +393,6 @@ app.form = (function (thisModule) {
     const expr = RegExp(/(([A-Z]{2}-[0-9]{2}-[0-9]{2})|([0-9]{2}-[0-9]{2}-[A-Z]{2})|([0-9]{2}-[A-Z]{2}-[0-9]{2})|([A-Z]{2}-[0-9]{2}-[A-Z]{2}))$/)
 
     return expr.test(plateString)
-  }
-
-  let storedRequestedCarInfo // to avoid doing many successive requests for the same plate
-  let requestGoingOn = false // to avoid parallel requests
-
-  function fillCarMakeAndModelFromPlate (_plate) {
-    // CARROS_MATRICULAS_API is defined in credentials.js, which is not available in every build
-    if (typeof CARROS_MATRICULAS_API === 'undefined' || !CARROS_MATRICULAS_API) {
-      return
-    }
-
-    // replace all longdashes by normal dashes for the API
-    const plate = _plate.replace(/\u2013/g, '-')
-
-    if (plate === '00-XX-00') { // used in general debug
-      return
-    }
-
-    // avoid parallel requests
-    if (requestGoingOn) {
-      return
-    } else {
-      requestGoingOn = true
-    }
-
-    if (storedRequestedCarInfo && plate === storedRequestedCarInfo.license_plate) {
-      $('#carmake').val(storedRequestedCarInfo.manufacturer).trigger('input')
-      $('#carmodel').val(storedRequestedCarInfo.model).trigger('input')
-      requestGoingOn = false
-    } else {
-      // request from server
-      console.log('Request car make/model from server to ' + plate)
-      const requestUrl = CARROS_MATRICULAS_API.serverUrl + plate
-
-      $.ajax({
-        type: 'GET',
-        url: requestUrl,
-        dataType: 'json',
-        headers: {
-          'x-api-key': CARROS_MATRICULAS_API['x-api-key']
-        },
-        success: function (carInfo) {
-          console.log(carInfo)
-          if (!carInfo.error && carInfo.manufacturer) {
-            storedRequestedCarInfo = carInfo
-            $('#carmake').val(carInfo.manufacturer).trigger('input')
-            $('#carmodel').val(carInfo.model).trigger('input')
-          }
-          requestGoingOn = false
-        },
-        error: function () {
-          console.error('error requesting on: ' + requestUrl)
-          requestGoingOn = false
-        }
-      })
-    }
   }
 
   /* ********************************************************************** */

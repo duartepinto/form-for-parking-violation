@@ -47,6 +47,10 @@
       <div>Formato Livre <input type="checkbox" id="free_plate"></div>
       <input class="form-control mandatory" maxlength="8"
              id="plate" name="Matrícula do veículo" type="text" required>
+      <div class="d-none small text-body-secondary mt-2" id="vehicle_choices">
+        <div class="mb-1">Detetadas nas fotos:</div>
+        <div id="vehicle_choices_list"></div>
+      </div>
     </div>
 
     <div class="col-sm d-flex align-items-end">
@@ -64,6 +68,12 @@
                name="Modelo do veículo" placeholder="Corsa" type="text">
       </div>
     </div>
+
+    <div class="col-12 d-none small text-warning-emphasis mb-3" id="vehicle_mismatch" role="status">
+      <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+      <span id="vehicle_mismatch_text"></span>
+      <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="vehicle_mismatch_use">Usar</button>
+    </div>
   </div>
 
   <hr>
@@ -73,6 +83,13 @@
   <div class="row">
     <div class="col-md">
       <button aria-label="Atualizar Data e Local" type="button" class="btn btn-primary ms-2 mb-3" id="getCurrentAddresBtn"><i class="fa-solid fa-arrows-rotate"></i></button>
+    </div>
+
+    <div class="col-12 d-none small text-body-secondary mb-2" id="photo_data_notice" role="status">
+      <i class="fa-solid fa-image me-1" aria-hidden="true"></i>
+      <span id="photo_data_text"></span>
+      <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="photo_data_button">Usar data e local da foto</button>
+      <button type="button" class="btn btn-link btn-sm p-0 ms-2 align-baseline text-body-secondary" id="photo_data_close" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
     </div>
 
     <div class="mb-3 col-md-3">

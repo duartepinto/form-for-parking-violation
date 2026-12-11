@@ -1,7 +1,7 @@
 /* eslint camelcase: off */
 /* eslint prefer-regex-literals: off */
 
-/* global app, cordova, $, Camera, textocr */
+/* global app, cordova, Camera, textocr, exifr */
 
 app.photos = (function (thisModule) {
   // get Photo function
@@ -40,9 +40,46 @@ app.photos = (function (thisModule) {
           startingCamera(imgNmbr, type, callback)
         }
       })
+    } else if (app.functions.isThisAndroid() && cordova.plugins.photoMetadata) {
+      pickPhotoWithMetadata(imgNmbr, callback)
     } else {
       startingCamera(imgNmbr, type, callback)
     }
+  }
+
+  // gallery photo on Android: the plugin gives the original file, with the date and place it was taken
+  function pickPhotoWithMetadata (imgNmbr, callback) {
+    cordova.plugins.photoMetadata.pickPhoto(function (result) {
+      cameraSuccess(result.uri, imgNmbr, 'library', callback)
+      readPhotoMetadata(result.uri, result.name, imgNmbr)
+    }, function (err) {
+      if (err !== 'cancelled') {
+        console.error('Não foi possível obter fotografia:', err)
+      }
+    })
+  }
+
+  function readPhotoMetadata (imageUri, fileName, imgNmbr) {
+    const dateFromFileName = () => (fileName && getDateFromFileName(fileName)) || null
+
+    app.file.getFileContent(imageUri, 'arrayBuffer', (err, buffer) => {
+      if (err) {
+        console.error(err)
+        app.photoData.offer(imgNmbr, { date: dateFromFileName() })
+        return
+      }
+
+      exifr.parse(buffer, { gps: true })
+        .catch(err => console.error('Error reading EXIF of photo', err))
+        .then((exif = {}) => {
+          const hasLocation = Number.isFinite(exif.latitude) && !(exif.latitude === 0 && exif.longitude === 0)
+          app.photoData.offer(imgNmbr, {
+            date: exif.DateTimeOriginal || exif.CreateDate || exif.DateTime || dateFromFileName(),
+            latitude: hasLocation ? exif.latitude : null,
+            longitude: hasLocation ? exif.longitude : null
+          })
+        })
+    })
   }
 
   function errorGrantingCameraPermission () {
@@ -71,23 +108,12 @@ app.photos = (function (thisModule) {
     }, options)
   }
 
-  function cameraSuccess (result, imgNmbr, type, callback) {
-    // checks if plugin cordova-plugin-camera-with-exif is available
-    // some times this plugin has bugs, but it allows to check GPS coordinates of photo
-    let isCameraWithExifInfoAvailable, thisResult, imageUri
-    try {
-      // convert JSON string to JSON Object
-      thisResult = JSON.parse(result)
-      imageUri = thisResult.filename
-      isCameraWithExifInfoAvailable = true
-      console.log('using plugin: cordova-plugin-camera-with-exif')
-    } catch (e) {
-      imageUri = result
-      isCameraWithExifInfoAvailable = false
-      console.log('using plugin: cordova-plugin-camera')
-    }
-
+  function cameraSuccess (imageUri, imgNmbr, type, callback) {
     console.log('imageUri a) ' + imageUri)
+
+    // a new photo may replace another one
+    app.photoData.forget(imgNmbr)
+    app.vehicles.forget(imgNmbr)
 
     // adds "file://" at the begining if missing as requested by Android systems
     // see: https://cordova.apache.org/docs/en/latest/reference/cordova-plugin-file/
@@ -96,10 +122,9 @@ app.photos = (function (thisModule) {
       console.log('imageUri b) ' + imageUri)
     }
 
-    getOCRcarPlate(imageUri, function (result) {
-      console.log('A matrícula é:' + result.join('\u2013'))
-      $('#plate').val(result.join('\u2013'))
-      $('#plate').trigger('input')
+    getOCRcarPlate(imageUri, function (plates) {
+      console.log('Matrículas detetadas: ' + plates.map(p => `${p.plate} (${p.score.toFixed(3)})`).join(', '))
+      app.vehicles.addDetected(plates, imgNmbr)
     }, function (err) {
       console.log('erro no OCR: ' + err)
     })
@@ -144,65 +169,8 @@ app.photos = (function (thisModule) {
       window.alert('APP just works for Android or iOS')
     }
 
-    if (type === 'camera') {
-      // photo comes from the camera, thus the device GPS already coincides with the photo
-      photoWithGPS[imgNmbr - 1] = 'synced'
-    } else if (
-      isCameraWithExifInfoAvailable &&
-      type === 'library' &&
-      thisResult.json_metadata &&
-      thisResult.json_metadata !== '{}'
-    ) {
-      // if user selects a photo from the library
-      // it gets, when available on the photo the EXIF information
-      // the date, time and GPS information, to fill in the form
-
-      // convert json_metadata JSON string to JSON Object
-      const metadata = JSON.parse(thisResult.json_metadata)
-
-      console.log('Metadata from photo obtained')
-      console.log(metadata)
-
-      // if the selected photo has EXIF date info, assigns photo date and time automatically to form
-      let dateToForm
-
-      // gets date and time from EXIF
-      if (metadata.datetime) {
-        dateToForm = getDateFromString(metadata.datetime)
-      } else {
-        // when there is no EXIF information, tries to get date and time from file name
-        dateToForm = getDateFromFileName(imageUri)
-      }
-
-      if (dateToForm) {
-        $('#date').datepicker('setDate', dateToForm)
-        const currentTime = app.functions.pad(dateToForm.getHours(), 2) + ':' + app.functions.pad(dateToForm.getMinutes(), 2)
-        $('#time').val(currentTime)
-      }
-
-      // if the photo EXIF info has GPS information
-      if (metadata.gpsLatitude && metadata.gpsLatitudeRef &&
-               metadata.gpsLongitude && metadata.gpsLongitudeRef) {
-        const Lat = app.localization.convertDMSStringInfoToDD(metadata.gpsLatitude, metadata.gpsLatitudeRef)
-        const Long = app.localization.convertDMSStringInfoToDD(metadata.gpsLongitude, metadata.gpsLongitudeRef)
-
-        const position = {
-          coords: {
-            latitude: Lat,
-            longitude: Long
-          }
-        }
-        console.log(position)
-        app.localization.setCoordinates(position)
-        // could extract GPS info from the photo
-        photoWithGPS[imgNmbr - 1] = 'synced'
-      } else {
-        photoWithGPS[imgNmbr - 1] = 'unsynced'
-      }
-    } else {
-      // photo was got from library and it has no GPS info
-      photoWithGPS[imgNmbr - 1] = 'unsynced'
-    }
+    // a gallery photo becomes 'synced' if the user uses its date and place, see app.photoData
+    photoWithGPS[imgNmbr - 1] = type === 'camera' ? 'synced' : 'unsynced'
     storePhotosArrays('photoWithGPS')
   }
 
@@ -257,65 +225,72 @@ app.photos = (function (thisModule) {
   }
 
   function getOCRcarPlate (imageUri, success, error) {
-    if (typeof textocr !== 'undefined' && typeof textocr.recText === 'function') {
-      textocr.recText(0, imageUri,
-        function (recognizedTextObj) {
-          console.debug(recognizedTextObj)
-          if (!recognizedTextObj.foundText) {
-            error('plate not detected')
-            return
-          }
-          // see https://www.npmjs.com/package/cordova-plugin-mobile-ocr#plugin-usage
-          const blockTextArray = recognizedTextObj.blocks.blocktext
-          const linesArray = recognizedTextObj.lines.linetext
-
-          // four valid plate types: AA-00-00, 00-00-AA, 00-AA-00, AA-00-AA
-          // between AA and 00 can be space \s or any type of hyphen (-) en dash (–) and em dash (—)
-          // see: https://pt.stackoverflow.com/a/431398/101186
-          // see: https://regex101.com/r/SuYjr4/3
-          const detectPlate = RegExp(/^\s{0,}.{0,1}(([A-Z]{2}[\s-–—]{0,1}[0-9]{2}[\s-–—]{0,1}[0-9]{2})|([0-9]{2}[\s-–—]{0,1}[0-9]{2}[\s-–—]{0,1}[A-Z]{2})|([0-9]{2}[\s\-–—]{0,1}[A-Z]{2}[\s\-–—]{0,1}[0-9]{2})|([A-Z]{2}[\s-–—]{0,1}[0-9]{2}[\s-–—]{0,1}[A-Z]{2})).{0,1}\s{0,}$/)
-
-          let pattern, plateArray
-          for (let i = 0; i < linesArray.length; i++) {
-            pattern = detectPlate.exec(linesArray[i])
-            if (pattern && pattern[0]) {
-              // plate may be p00 00–AAk
-              plateArray = pattern[0].split(/[\s-–—]/)
-              if (plateArray.length === 3) {
-                plateArray[0] = plateArray[0].slice(-2)
-                plateArray[2] = plateArray[2].slice(0, 2)
-                if (app.form.isArrayAValidPlate(plateArray)) {
-                  success(plateArray)
-                  return
-                }
-              }
-            }
-          }
-
-          for (let i = 0; i < blockTextArray.length; i++) {
-            pattern = detectPlate.exec(blockTextArray[i])
-            if (pattern && pattern[0]) {
-              // plate may be p00 00–AAk
-              plateArray = pattern[0].split(/[\s-–—]/)
-              if (plateArray.length === 3) {
-                plateArray[0] = plateArray[0].slice(-2)
-                plateArray[2] = plateArray[2].slice(0, 2)
-                if (app.form.isArrayAValidPlate(plateArray)) {
-                  success(plateArray)
-                  return
-                }
-              }
-            }
-          }
-
-          error('plate not detected')
-        }, function onFail (message) {
-          error('no OCR because: ' + message) // OCR failed
-        }
-      )
-    } else {
-      error('OCR service/function not available')
+    if (typeof textocr === 'undefined') {
+      error('OCR not available')
+      return
     }
+    textocr.recText(imageUri, function ({ width, height, texts }) {
+      // a plate may be read both as a line and as a block, the line comes first and has the tighter box
+      const plates = []
+      for (const box of texts) {
+        const plate = findPlate(box.text)
+        if (plate && !plates.some(p => p.plate === plate)) {
+          plates.push({ plate, score: scorePlate(box, width, height) })
+        }
+      }
+      if (plates.length) {
+        success(plates.sort((a, b) => b.score - a.score))
+      } else {
+        error('plate not detected')
+      }
+    }, error)
+  }
+
+  // pairs of letters (L) or digits (D): AA-00-00, 00-00-AA, 00-AA-00 or AA-00-AA
+  const PLATE_FORMATS = ['LDD', 'DDL', 'DLD', 'LDL']
+  // characters the OCR often confuses
+  const AS_DIGIT = { O: '0', Q: '0', D: '0', I: '1', L: '1', Z: '2', S: '5', G: '6', T: '7', B: '8' }
+  const AS_LETTER = { 0: 'O', 1: 'I', 2: 'Z', 5: 'S', 6: 'G', 8: 'B' }
+
+  // ex: 'P AD 42 DG' or '17•BX-45' -> 'AD-42-DG' or '17-BX-45'; allows one character the OCR confused, ex: G for 6
+  function findPlate (text) {
+    const chars = text.toUpperCase().replace(/[^A-Z0-9]/g, '')
+    if (chars.length < 6 || chars.length > 8) {
+      return null // a plate's line holds the plate and at most the country letter and a stray mark
+    }
+
+    let best = null
+    for (let start = 0; start + 6 <= chars.length; start++) {
+      for (const format of PLATE_FORMATS) {
+        let plate = ''
+        let fixes = 0
+        for (let i = 0; i < 6 && fixes <= 1; i++) {
+          const char = chars[start + i]
+          const isDigit = format[Math.floor(i / 2)] === 'D'
+          if (isDigit ? /[0-9]/.test(char) : /[A-Z]/.test(char)) {
+            plate += char
+          } else {
+            plate += (isDigit ? AS_DIGIT : AS_LETTER)[char] || ''
+            fixes++
+          }
+        }
+        if (plate.length === 6 && fixes <= 1 && (!best || fixes < best.fixes)) {
+          best = { plate: plate.match(/../g).join('-'), fixes }
+        }
+      }
+    }
+    return best && best.plate
+  }
+
+  // the plate aimed at is normally the biggest one and the closest to the centre of the photo
+  function scorePlate ({ left, top, right, bottom }, width, height) {
+    if (left === undefined) {
+      return 0
+    }
+    const dx = (left + right) / 2 / width - 0.5
+    const dy = (top + bottom) / 2 / height - 0.5
+    const distance = Math.hypot(dx, dy) / Math.hypot(0.5, 0.5) // 0 at the centre, 1 at a corner
+    return Math.sqrt((right - left) * (bottom - top) / (width * height)) * (1 - distance / 2)
   }
 
   // store arrays with Photo information
@@ -385,32 +360,9 @@ app.photos = (function (thisModule) {
     return photoDate
   }
 
-  function getDateFromString (dateString) {
-    // the dateString comes in format "2017:11:12 12:53:55"
-    // and one needs to have: new Date('2017', '11' - 1, '12', '12', '53', '55')
-
-    console.log('getDateFromString', dateString)
-
-    const dateStr = dateString.split(' ')[0]
-    const timeStr = dateString.split(' ')[1]
-
-    const date = dateStr.split(':')
-    const time = timeStr.split(':')
-
-    // checks if date (except hour and minutes) is valid
-    if (!isValidDate(date[0], date[1], date[2])) {
-      return false
-    }
-
-    const dateForm = new Date(date[0], date[1] - 1, date[2], time[0], time[1], time[2])
-    console.log(dateForm)
-
-    return dateForm
-  }
-
   // checks if date is valid, ex: 30 of February is invalid
   function isValidDate (year, month, day) {
-    // year, month and day may be strings, ex: from a file name or from EXIF info
+    // year, month and day may be strings, ex: from a file name
     const date = new Date(year, month - 1, day)
     return !isNaN(date) && (date.getMonth() + 1) === Number(month)
   }
@@ -420,6 +372,16 @@ app.photos = (function (thisModule) {
     photosAsBase64[num - 1] = ''
     photoWithGPS[num - 1] = ''
     storePhotosArrays('ALL')
+    app.photoData.forget(num)
+    app.vehicles.forget(num)
+  }
+
+  // tells whether the date and place on the form are the ones where the photo was taken
+  function setPhotoSyncedWithForm (num, isSynced) {
+    if (photoWithGPS[num - 1]) {
+      photoWithGPS[num - 1] = isSynced ? 'synced' : 'unsynced'
+      storePhotosArrays('photoWithGPS')
+    }
   }
 
   function resizeImage (imageUri, callback) {
@@ -456,6 +418,7 @@ app.photos = (function (thisModule) {
   thisModule.getPhoto = getPhoto
   thisModule.onAppResumeAfterReboot = onAppResumeAfterReboot
   thisModule.removeImage = removeImage
+  thisModule.setPhotoSyncedWithForm = setPhotoSyncedWithForm
   thisModule.getPhotosForEmailAttachment = getPhotosForEmailAttachment
   thisModule.getPhotosUriOnFileSystem = getPhotosUriOnFileSystem
   thisModule.getPhotosAsBase64 = getPhotosAsBase64
