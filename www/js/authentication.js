@@ -13,24 +13,8 @@ app.authentication = (function (thisModule) {
   }
 
   function savePDF () {
-    const options = {
-      documentSize: 'A4',
-      type: 'base64'
-    }
-
-    let pdfhtml = '<html><body style="font-size:120%">' + app.text.getMainMessage('body', 'citizen')
-
-    const imagesArray = app.photos.getPhotosAsBase64()
-    for (let i = 0; i < imagesArray.length; i++) {
-      pdfhtml += `<br><br><img src="${imagesArray[i]}" width="320">`
-    }
-
-    pdfhtml += '<br><br>' + app.text.getExtraAuthenticationHTMLText()
-    pdfhtml += '</body></html>'
-
-    pdf.fromData(pdfhtml, options)
-      .then(function (base64) {
-        // To define the type of the Blob
+    generatePdf()
+      .then(function ({ base64 }) {
         const res = getPdfFilePath()
         if (res) {
           console.log('getPdfFilePath() returns: ', res)
@@ -46,12 +30,30 @@ app.authentication = (function (thisModule) {
       })
   }
 
-  function getPdfFilePath (callback) {
-    // folderpath/fileName
-    let folderpath
+  // generates the PDF with the complaint, resolves with { base64, fileName }
+  function generatePdf () {
+    const options = {
+      documentSize: 'A4',
+      type: 'base64'
+    }
+
+    let pdfhtml = '<html><body style="font-size:120%">' + app.text.getMainMessage('body', 'citizen')
+
+    const imagesArray = app.photos.getPhotosAsBase64()
+    for (let i = 0; i < imagesArray.length; i++) {
+      pdfhtml += `<br><br><img src="${imagesArray[i]}" width="320">`
+    }
+
+    pdfhtml += '<br><br>' + app.text.getExtraAuthenticationHTMLText()
+    pdfhtml += '</body></html>'
+
+    return pdf.fromData(pdfhtml, options)
+      .then((base64) => ({ base64, fileName: getPdfFileName() }))
+  }
+
+  function getPdfFileName () {
     let fileName
 
-    // get fileName
     const carPlate = app.form.getCarPlate()
     if (carPlate && !app.functions.isThis_iOS()) {
       fileName = carPlate
@@ -60,7 +62,13 @@ app.authentication = (function (thisModule) {
       fileName = rightNow.toISOString().slice(0, 10)
     }
 
-    fileName = fileName + '_Denuncia_Estacionamento' + '.pdf'
+    return fileName + '_Denuncia_Estacionamento' + '.pdf'
+  }
+
+  function getPdfFilePath () {
+    // folderpath/fileName
+    let folderpath
+    const fileName = getPdfFileName()
 
     // now get folderpath
     if (app.functions.isThisAndroid()) {
@@ -280,7 +288,7 @@ app.authentication = (function (thisModule) {
                   text: 'Avançar',
                   theme: 'green',
                   class: 'ja_btn ja_btn_green jButtonAlert',
-                  onClick: sendMailMessageWithCMD // CMD -> Chave Móvel Digital
+                  onClick: () => sendMailMessageWithCMD() // CMD -> Chave Móvel Digital
                 }
               ]
             })
@@ -310,11 +318,13 @@ app.authentication = (function (thisModule) {
     })
   }
 
-  function sendMailMessageWithCMD () {
+  // attachments is optional: without it, the user attaches the signed PDF in the email APP
+  function sendMailMessageWithCMD (attachments) {
     app.dbServerLink.submitNewEntryToDB()
 
     cordova.plugins.email.open({
       to: app.contactsFunctions.getEmailOfCurrentSelectedAuthority(), // email addresses for TO field
+      attachments: Array.isArray(attachments) ? attachments : [],
       subject: app.text.getMailMessageWithCMD('subject'), // subject of the email
       body: app.text.getMailMessageWithCMD('body'), // email body (for HTML, set isHtml to true)
       isHtml: true // indicats if the body is HTML or plain text
@@ -327,6 +337,8 @@ app.authentication = (function (thisModule) {
   /* === Public methods to be returned === */
   thisModule.startAuthenticationWithSystemBrowser = startAuthenticationWithSystemBrowser
   thisModule.onAppResume = onAppResume
+  thisModule.generatePdf = generatePdf
+  thisModule.sendMailMessageWithCMD = sendMailMessageWithCMD
 
   return thisModule
 })(app.authentication || {})

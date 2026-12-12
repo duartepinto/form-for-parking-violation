@@ -14,8 +14,8 @@ app.main = (function (thisModule) {
       aderir: 'https://www.autenticacao.gov.pt/cmd-pedido-chave',
       a_minha_area: 'https://www.autenticacao.gov.pt/a-chave-movel-digital',
       assinar_pdf: 'https://cmd.autenticacao.gov.pt/Ama.Authentication.Frontend/Processes/DigitalSignature/DigitalSignatureIntro.aspx',
-      appAndroid: 'https://play.google.com/store/apps/details?id=pt.ama.autenticacaogov&hl=pt',
-      app_iOS: 'https://apps.apple.com/pt/app/id1291777170'
+      appAndroid: 'https://play.google.com/store/apps/details?id=id.gov.pt&hl=pt', // gov.pt APP, replaced Autenticação.gov
+      app_iOS: 'https://apps.apple.com/pt/app/id1384884826'
     },
     databaseServer: {
       uploadImages: 'https://servidor.denuncia-estacionamento.app/serverapp_img_upload', // used to upload an image
@@ -227,7 +227,7 @@ app.main = (function (thisModule) {
             theme: 'green',
             class: 'ja_btn ja_btn_green jButtonAlert',
             onClick: function () {
-              app.authentication.startAuthenticationWithSystemBrowser()
+              app.cmdSigning.start()
             }
           },
           {
