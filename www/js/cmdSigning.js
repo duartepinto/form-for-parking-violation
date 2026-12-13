@@ -111,12 +111,26 @@ app.cmdSigning = (function (thisModule) {
           })
           return
         }
-        openSigningWindow(pageScript, base64, fileName)
+        return useDeviceUserAgent().then(() => openSigningWindow(pageScript, base64, fileName))
       })
       .catch(function (err) {
         console.error('Error preparing the signing helper', err)
         window.alert('Houve um erro na geração do PDF')
       })
+  }
+
+  // The Chave Móvel Digital website does not work with the APP's user agent (config.xml), which the APP's own
+  // server needs, so the window opens with the device's default one. See local-plugins/cordova-plugin-browser-user-agent,
+  // which could be removed if the server accepted any user agent containing "APP/com.form.parking.violation"
+  function useDeviceUserAgent () {
+    const plugin = cordova.plugins && cordova.plugins.browserUserAgent
+    return new Promise((resolve) => plugin ? plugin.useDeviceDefault(resolve, resolve) : resolve())
+  }
+
+  // back to the APP's user agent for any other window, once the Chave Móvel Digital one exists
+  function resetUserAgent () {
+    const plugin = cordova.plugins && cordova.plugins.browserUserAgent
+    if (plugin) plugin.reset()
   }
 
   function loadPageScript () {
@@ -317,6 +331,7 @@ app.cmdSigning = (function (thisModule) {
     }
 
     signingWindow.addEventListener('loadstart', function () {
+      resetUserAgent()
       const id = ++pageId
       clearInterval(pollTimer)
       pollTimer = setInterval(() => handlePage(id, false), PAGE_POLL_INTERVAL)
@@ -350,6 +365,7 @@ app.cmdSigning = (function (thisModule) {
     })
 
     signingWindow.addEventListener('exit', function () {
+      resetUserAgent() // ex: closed before loading anything
       onClosed()
       clearInterval(pollTimer)
       clearTimeout(stuckTimer)

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        id="cordova-plugin-browser-user-agent" version="1.0.0">
+  <name>BrowserUserAgent</name>
+  <description>Lets the next InAppBrowser window use the device's default user agent instead of OverrideUserAgent</description>
+
+  <js-module src="www/browserUserAgent.js" name="browserUserAgent">
+    <clobbers target="cordova.plugins.browserUserAgent"/>
+  </js-module>
+
+  <platform name="android">
+    <config-file target="res/xml/config.xml" parent="/*">
+      <feature name="BrowserUserAgent">
+        <param name="android-package" value="org.parkingviolation.browseruseragent.BrowserUserAgent"/>
+      </feature>
+    </config-file>
+    <source-file src="src/android/BrowserUserAgent.java" target-dir="src/org/parkingviolation/browseruseragent"/>
+  </platform>
+
+  <platform name="ios">
+    <config-file target="config.xml" parent="/*">
+      <feature name="BrowserUserAgent">
+        <param name="ios-package" value="CDVBrowserUserAgent"/>
+      </feature>
+    </config-file>
+    <source-file src="src/ios/CDVBrowserUserAgent.m"/>
+  </platform>
+</plugin>

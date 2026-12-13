@@ -18,8 +18,9 @@
   <allow-navigation href="*"/>
   <allow-intent href="http://*/*"/>
   <allow-intent href="https://*/*"/>
-  <!-- appended (not overridden) so that websites opened in the APP, like the Chave Móvel Digital one, see a normal browser -->
-  <preference name="AppendUserAgent" value="APP/com.form.parking.violation"/>
+  <!-- the APP's own server only answers to this user agent; the Chave Móvel Digital window uses the device's
+       default one instead (see local-plugins/cordova-plugin-browser-user-agent) -->
+  <preference name="OverrideUserAgent" value="APP/com.form.parking.violation"/>
   <preference name="Orientation" value="portrait"/>
   <preference name="iosExtraFilesystems" value="library,library-nosync,documents,documents-nosync,cache,bundle"/>
   <preference name="AndroidExtraFilesystems" value="files,files-external,documents,sdcard,cache,cache-external,assets"/>

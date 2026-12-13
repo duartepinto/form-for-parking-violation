@@ -1,0 +1,10 @@
+{
+  "name": "cordova-plugin-browser-user-agent",
+  "version": "1.0.0",
+  "description": "Lets the next InAppBrowser window use the device's default user agent instead of OverrideUserAgent",
+  "cordova": {
+    "id": "cordova-plugin-browser-user-agent",
+    "platforms": ["android", "ios"]
+  },
+  "license": "GPL-3.0"
+}

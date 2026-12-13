@@ -72,7 +72,8 @@
       "cordova-pdf-generator": {},
       "cordova-plugin-mobile-ocr": {},
       "cordova-plugin-simple-image-resizer": {},
-      "cordova-plugin-photo-metadata": {}
+      "cordova-plugin-photo-metadata": {},
+      "cordova-plugin-browser-user-agent": {}
     },
     "platforms": [
       "browser",
@@ -86,6 +87,7 @@
     "cordova-browser": "^7.0.0",
     "cordova-ios": "^8.2.0",
     "cordova-plugin-android-permissions": "^1.1.5",
+    "cordova-plugin-browser-user-agent": "file:local-plugins/cordova-plugin-browser-user-agent",
     "cordova-plugin-email-composer": "^0.10.1",
     "cordova-plugin-mobile-ocr": "file:local-plugins/cordova-plugin-mobile-ocr",
     "cordova-plugin-photo-metadata": "file:local-plugins/cordova-plugin-photo-metadata",
