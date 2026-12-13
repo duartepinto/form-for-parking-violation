@@ -13,21 +13,18 @@ public class BrowserUserAgent extends CordovaPlugin {
     private static final String PREFERENCE = "OverrideUserAgent";
 
     private String configuredUserAgent;
-    private boolean changed = false;
+
+    @Override
+    protected void pluginInitialize() {
+        configuredUserAgent = preferences.getString(PREFERENCE, "");
+    }
 
     @Override
     public boolean execute(String action, JSONArray args, CallbackContext callbackContext) {
         if ("useDeviceDefault".equals(action)) {
-            if (!changed) {
-                configuredUserAgent = preferences.getString(PREFERENCE, null);
-                changed = true;
-            }
             preferences.set(PREFERENCE, "");
         } else if ("reset".equals(action)) {
-            if (changed) {
-                preferences.set(PREFERENCE, configuredUserAgent);
-                changed = false;
-            }
+            preferences.set(PREFERENCE, configuredUserAgent);
         } else {
             return false;
         }

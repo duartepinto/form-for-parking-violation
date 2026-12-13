@@ -13,7 +13,7 @@
    the signature PIN or the security code (SMS). The user types them directly into
    the official page, which sends them only to autenticacao.gov.pt. */
 
-/* global webkit, DataTransfer, File, FileReader, Blob, fetch, FormData, URLSearchParams */
+/* global webkit, DataTransfer, File, FileReader, fetch, FormData, URLSearchParams */
 
 (function () {
   'use strict'
@@ -32,6 +32,8 @@
   let acted = false
 
   const $ = (selector) => document.querySelector(selector)
+  const fetchWithSession = (url) => fetch(url, { credentials: 'include' })
+  const errorMessage = (err) => String(err && err.message ? err.message : err)
 
   // sends a message to the APP (cordova-plugin-inappbrowser "message" event)
   function sendToApp (message) {
@@ -44,7 +46,7 @@
   }
 
   function showBanner (html, type) {
-    removeOverlay()
+    remove(OVERLAY_ID)
     let banner = document.getElementById(BANNER_ID)
     if (!banner) {
       banner = document.createElement('div')
@@ -60,7 +62,7 @@
 
   // greys out the page while the APP completes a step by itself
   function showOverlay (text) {
-    removeBanner()
+    remove(BANNER_ID)
     let overlay = document.getElementById(OVERLAY_ID)
     if (!overlay) {
       overlay = document.createElement('div')
@@ -81,14 +83,9 @@
     overlay.querySelector('.denuncia-cmd-helper-text').textContent = text
   }
 
-  function removeOverlay () {
-    const overlay = document.getElementById(OVERLAY_ID)
-    if (overlay) overlay.remove()
-  }
-
-  function removeBanner () {
-    const banner = document.getElementById(BANNER_ID)
-    if (banner) banner.remove()
+  function remove (id) {
+    const el = document.getElementById(id)
+    if (el) el.remove()
   }
 
   function isVisible (el) {
@@ -111,7 +108,7 @@
     if ($('#MainContent_btnYes')) return 'preview'
     if ($('#MainContent_btnSignDetails')) return 'details'
     if (path.includes('digitalsignatureintro') && $('#MainContent_btnNext')) return 'intro'
-    if ($('#MainContent_lkButtonDownload') || $('#MainContent_lblTitleDownloadDoc') || findDownloadControl()) return 'download'
+    if ($('#MainContent_lblTitleDownloadDoc') || findDownloadControl()) return 'download'
     return 'unknown'
   }
 
@@ -141,7 +138,7 @@
   function fetchDownloadControl (el) {
     const href = el.tagName === 'A' ? el.getAttribute('href') : null
     if (href && !/^javascript:/i.test(href)) {
-      return fetch(el.href, { credentials: 'include' })
+      return fetchWithSession(el.href)
     }
 
     const form = el.form || el.closest('form') || document.forms[0]
@@ -162,12 +159,6 @@
     })
   }
 
-  function getFileNameFromResponse (response) {
-    const disposition = response.headers.get('content-disposition') || ''
-    const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)
-    return match ? decodeURIComponent(match[1]) : null
-  }
-
   function blobToBase64 (blob) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader()
@@ -177,17 +168,17 @@
     })
   }
 
-  // gets a PDF with fetch(); rejects if the response is not a signed PDF
-  function fetchSignedPdf (fetchPromise) {
+  // resolves with the base64 of the response; rejects if it is not a signed PDF
+  function readSignedPdf (fetchPromise) {
     return fetchPromise
       .then((response) => {
         if (!response.ok) throw new Error('HTTP ' + response.status)
-        return response.blob().then((blob) => ({ blob, fileName: getFileNameFromResponse(response) }))
+        return response.blob()
       })
-      .then(({ blob, fileName }) => blob.text().then((content) => {
+      .then((blob) => blob.text().then((content) => {
         if (!content.startsWith('%PDF-')) throw new Error('Not a PDF: ' + (blob.type || 'unknown type'))
         if (!content.includes('/ByteRange')) throw new Error('The PDF is not signed')
-        return blobToBase64(blob).then((base64) => ({ base64, fileName }))
+        return blobToBase64(blob)
       }))
   }
 
@@ -197,24 +188,22 @@
     const errors = []
     const tryNext = (index) => {
       if (index >= attempts.length) return Promise.reject(new Error(errors.join('; ')))
-      return fetchSignedPdf(attempts[index]())
+      return readSignedPdf(attempts[index]())
         .catch((err) => {
-          errors.push(String(err && err.message ? err.message : err))
+          errors.push(errorMessage(err))
           return tryNext(index + 1)
         })
     }
 
-    return tryNext(0)
-      .then(({ base64, fileName }) => {
+    tryNext(0)
+      .then((base64) => {
         showOverlay('PDF assinado obtido. A regressar à APP…')
-        sendToApp({ type: 'signedPdf', base64, fileName })
-        return true
+        sendToApp({ type: 'signedPdf', base64 })
       })
       .catch((err) => {
         showBanner('Não foi possível obter automaticamente o PDF assinado. ' +
           'Carregue no botão para descarregar o documento e guarde-o no seu telemóvel.', 'error')
         sendToApp({ type: 'downloadFailed', error: err.message })
-        return false
       })
   }
 
@@ -251,39 +240,36 @@
 
   /* === methods called by the APP through InAppBrowser.executeScript === */
 
-  // returns which step of the signing process the current page is
+  // returns which step of the signing process the current page is, or null once this page was handled
   helper.detect = function () {
-    return { step: getStep(), url: window.location.href }
+    return acted ? null : getStep()
   }
 
-  // does what is needed in the current step; options.allowActions is false when
-  // the APP decides that the user should complete the step by themselves
+  // does what is needed in the current step: options.allowActions is false when the APP decides
+  // that the user should complete the step by themselves, options.text is what the APP shows meanwhile
   helper.act = function (options) {
-    options = options || {}
     const step = getStep()
 
     if (acted) return { step, action: 'alreadyActed' }
     acted = true
 
-    if (!options.allowActions && ['intro', 'upload', 'preview', 'details'].includes(step)) {
+    if (!options.allowActions) {
       showBanner('Por favor, complete este passo manualmente.', 'error')
       return { step, action: 'manual' }
     }
 
+    if (['intro', 'upload', 'preview', 'details'].includes(step)) showOverlay(options.text)
+
     switch (step) {
       case 'intro':
-        showOverlay('A preparar a assinatura do seu PDF…')
         clickLater($('#MainContent_btnNext'))
         return { step, action: 'next' }
       case 'upload':
-        showOverlay('A carregar o PDF da sua denúncia…')
         return { step, action: 'waitingForPdf' }
       case 'preview':
-        showOverlay('A preparar a assinatura do seu PDF…')
         clickLater($('#MainContent_btnYes'))
         return { step, action: 'confirmDocument' }
       case 'details':
-        showOverlay('A colocar a assinatura visível na última página…')
         return { step, action: actOnDetails(options) }
       case 'auth':
         showBanner((options.isRetry ? 'Os dados anteriores não foram aceites. Tente novamente.<br>' : '') + '<b>Introduza o seu número de telemóvel e o PIN de assinatura da Chave Móvel Digital.</b><br>' +
@@ -295,13 +281,13 @@
       case 'download': {
         const control = findDownloadControl()
         // the official page downloads the signed document from GetDocument.ashx; its link posts back to the same effect
-        const attempts = [() => fetch(new URL('/Ama.Registry.Frontend/GetDocument.ashx', window.location.href), { credentials: 'include' })]
+        const attempts = [() => fetchWithSession(new URL('/Ama.Registry.Frontend/GetDocument.ashx', window.location.href))]
         if (control) attempts.push(() => fetchDownloadControl(control))
         captureSignedPdf(attempts)
         return { step, action: 'downloading' }
       }
       case 'pdfDocument':
-        captureSignedPdf([() => fetch(window.location.href, { credentials: 'include' })])
+        captureSignedPdf([() => fetchWithSession(window.location.href)])
         return { step, action: 'downloading' }
       case 'error':
         showBanner('O serviço da Chave Móvel Digital devolveu um erro. Feche esta janela e tente novamente.', 'error')
@@ -314,7 +300,6 @@
   // the PDF is sent by the APP in several pieces, to keep each injected script small
   helper.addPdfChunk = function (chunk) {
     pdfChunks.push(chunk)
-    return pdfChunks.length
   }
 
   // puts the PDF in the page's file field and uploads it, as if the user had chosen it
@@ -325,15 +310,11 @@
     pdfChunks = []
 
     if (!input || !button) return { ok: false, error: 'upload field not found' }
-    if (typeof DataTransfer !== 'function') return { ok: false, error: 'DataTransfer not supported' }
 
     try {
-      const binary = window.atob(base64)
-      const bytes = new Uint8Array(binary.length)
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-
-      const file = new File([new Blob([bytes], { type: 'application/pdf' })], fileName, { type: 'application/pdf' })
-      const dataTransfer = new DataTransfer()
+      const bytes = Uint8Array.from(window.atob(base64), (char) => char.charCodeAt(0))
+      const file = new File([bytes], fileName, { type: 'application/pdf' })
+      const dataTransfer = new DataTransfer() // throws where not supported
       dataTransfer.items.add(file)
       input.files = dataTransfer.files
       if (!input.files || input.files.length !== 1) return { ok: false, error: 'could not set the file' }
@@ -342,15 +323,14 @@
       clickLater(button)
       return { ok: true }
     } catch (err) {
-      return { ok: false, error: String(err && err.message ? err.message : err) }
+      return { ok: false, error: errorMessage(err) }
     }
   }
 
-  // Android: the in-app browser reports a download; fetch it from inside the page, with its session
-  helper.removeOverlay = removeOverlay
+  helper.removeOverlay = () => remove(OVERLAY_ID)
 
+  // Android: the in-app browser reports a download; fetch it from inside the page, with its session
   helper.captureUrl = function (url) {
-    captureSignedPdf([() => fetch(url, { credentials: 'include' })])
-    return true
+    captureSignedPdf([() => fetchWithSession(url)])
   }
 })()

@@ -10,27 +10,27 @@ static NSString *const kPreference = @"OverrideUserAgent";
 
 @implementation CDVBrowserUserAgent {
     NSString *_configuredUserAgent;
-    BOOL _changed;
+}
+
+- (void)pluginInitialize
+{
+    _configuredUserAgent = [self.commandDelegate.settings cordovaSettingForKey:kPreference] ?: @"";
+}
+
+- (void)setUserAgent:(NSString *)userAgent command:(CDVInvokedUrlCommand *)command
+{
+    [self.commandDelegate.settings setCordovaSetting:userAgent forKey:kPreference];
+    [self.commandDelegate sendPluginResult:[CDVPluginResult resultWithStatus:CDVCommandStatus_OK] callbackId:command.callbackId];
 }
 
 - (void)useDeviceDefault:(CDVInvokedUrlCommand *)command
 {
-    if (!_changed) {
-        _configuredUserAgent = [self.commandDelegate.settings cordovaSettingForKey:kPreference];
-        _changed = YES;
-    }
-    [self.commandDelegate.settings setCordovaSetting:@"" forKey:kPreference];
-    [self.commandDelegate sendPluginResult:[CDVPluginResult resultWithStatus:CDVCommandStatus_OK] callbackId:command.callbackId];
+    [self setUserAgent:@"" command:command];
 }
 
 - (void)reset:(CDVInvokedUrlCommand *)command
 {
-    if (_changed) {
-        // a setting cannot be removed: without one in config.xml, an empty one also means the default
-        [self.commandDelegate.settings setCordovaSetting:(_configuredUserAgent ?: @"") forKey:kPreference];
-        _changed = NO;
-    }
-    [self.commandDelegate sendPluginResult:[CDVPluginResult resultWithStatus:CDVCommandStatus_OK] callbackId:command.callbackId];
+    [self setUserAgent:_configuredUserAgent command:command];
 }
 
 @end

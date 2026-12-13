@@ -8,7 +8,6 @@
 //   signed PDF comes back to the APP, which attaches it to the email;
 // - signing it on their own: the original flow, on the system browser (see authentication.js).
 app.cmdSigning = (function (thisModule) {
-  const MODE_STORAGE_KEY = 'cmdSigningMode' // 'ask', 'helper' or 'manual'
   const PAGE_SCRIPT = 'js/cmdSigningPage.js'
   const PAGE_SCRIPT_SOURCE_URL = 'https://github.com/jfoclpf/form-for-parking-violation/blob/master/www/js/cmdSigningPage.js'
   const MAX_PDF_BYTES = 3 * 1024 * 1024 // limit of the official website
@@ -21,7 +20,17 @@ app.cmdSigning = (function (thisModule) {
   const IOS_CLOSE_DELAY = 800 // ms for the window to be shown, before it can be closed
   const STUCK_TIMEOUT = 20000 // ms without progress, while hidden, before showing the official website
 
-  const buttonClass = 'ja_btn ja_btn_green jButtonAlert'
+  // what the APP shows while it goes through each automatic step
+  const STEP_TEXTS = {
+    intro: 'A preparar a assinatura do seu PDF…',
+    upload: 'A carregar o PDF da sua denúncia…',
+    preview: 'A preparar a assinatura do seu PDF…',
+    details: 'A colocar a assinatura visível na última página…',
+    download: 'A obter o PDF assinado…',
+    pdfDocument: 'A obter o PDF assinado…'
+  }
+
+  const button = (text, onClick) => ({ text, onClick, theme: 'green', class: 'ja_btn ja_btn_green jButtonAlert' })
 
   $(document).on('click', 'a.cmd-signing-source-link', function (event) {
     event.preventDefault()
@@ -39,14 +48,13 @@ app.cmdSigning = (function (thisModule) {
     }
   }
 
+  // 'ask', 'helper' or 'manual', saved with the personal data (personalInfo.js)
   function getMode () {
-    const mode = window.localStorage.getItem(MODE_STORAGE_KEY)
-    return mode === 'helper' || mode === 'manual' ? mode : 'ask'
+    return $('#cmdSigningMode').val()
   }
 
   function setMode (mode) {
-    window.localStorage.setItem(MODE_STORAGE_KEY, mode)
-    $('#cmdSigningMode').val(mode)
+    $('#cmdSigningMode').val(mode).trigger('change')
   }
 
   function askMode () {
@@ -73,24 +81,8 @@ app.cmdSigning = (function (thisModule) {
       content,
       theme: 'dark_blue',
       btns: [
-        {
-          text: 'Com a ajuda da APP',
-          theme: 'green',
-          class: buttonClass,
-          onClick: function () {
-            rememberIfChecked('helper')
-            startHelper()
-          }
-        },
-        {
-          text: 'Sozinho',
-          theme: 'green',
-          class: buttonClass,
-          onClick: function () {
-            rememberIfChecked('manual')
-            startManual()
-          }
-        }
+        button('Com a ajuda da APP', () => { rememberIfChecked('helper'); startHelper() }),
+        button('Sozinho', () => { rememberIfChecked('manual'); startManual() })
       ]
     })
   }
@@ -111,7 +103,7 @@ app.cmdSigning = (function (thisModule) {
           })
           return
         }
-        return useDeviceUserAgent().then(() => openSigningWindow(pageScript, base64, fileName))
+        return setUserAgent('useDeviceDefault').then(() => openSigningWindow(pageScript, base64, fileName))
       })
       .catch(function (err) {
         console.error('Error preparing the signing helper', err)
@@ -120,28 +112,17 @@ app.cmdSigning = (function (thisModule) {
   }
 
   // The Chave Móvel Digital website does not work with the APP's user agent (config.xml), which the APP's own
-  // server needs, so the window opens with the device's default one. See local-plugins/cordova-plugin-browser-user-agent,
-  // which could be removed if the server accepted any user agent containing "APP/com.form.parking.violation"
-  function useDeviceUserAgent () {
+  // server needs, so its window opens with the device's default one ('useDeviceDefault'), and the next ones
+  // with the APP's one again ('reset'). See local-plugins/cordova-plugin-browser-user-agent, which could be
+  // removed if the server accepted any user agent containing "APP/com.form.parking.violation"
+  function setUserAgent (action) {
     const plugin = cordova.plugins && cordova.plugins.browserUserAgent
-    return new Promise((resolve) => plugin ? plugin.useDeviceDefault(resolve, resolve) : resolve())
-  }
-
-  // back to the APP's user agent for any other window, once the Chave Móvel Digital one exists
-  function resetUserAgent () {
-    const plugin = cordova.plugins && cordova.plugins.browserUserAgent
-    if (plugin) plugin.reset()
+    return new Promise((resolve) => plugin ? plugin[action](resolve, resolve) : resolve())
   }
 
   function loadPageScript () {
     return new Promise(function (resolve, reject) {
-      app.file.getFileContent(app.file.getAppFileUrl(PAGE_SCRIPT), 'text', function (err, text) {
-        if (err) {
-          reject(err)
-        } else {
-          resolve(text)
-        }
-      })
+      app.file.getFileContent(app.file.getAppFileUrl(PAGE_SCRIPT), 'text', (err, text) => err ? reject(err) : resolve(text))
     })
   }
 
@@ -174,7 +155,7 @@ app.cmdSigning = (function (thisModule) {
       closeBtn: false,
       closeOnClick: false,
       closeOnEsc: false,
-      btns: [{ text: 'Cancelar', theme: 'green', class: buttonClass, onClick: onCancel }]
+      btns: [button('Cancelar', onCancel)]
     })
   }
 
@@ -211,18 +192,23 @@ app.cmdSigning = (function (thisModule) {
     const run = (code) => new Promise(function (resolve) {
       signingWindow.executeScript({ code }, (result) => resolve(result && result[0]))
     })
+    const removeOverlay = () => run('window.__denunciaCmdHelper && window.__denunciaCmdHelper.removeOverlay()')
 
-    let onClosed
     previousWindowClosed = new Promise(function (resolve) {
-      onClosed = resolve
+      signingWindow.addEventListener('exit', resolve)
       setTimeout(resolve, 3000) // never wait forever
     })
 
-    const finish = function () {
-      finished = true
+    const cleanUp = function () {
       clearInterval(pollTimer)
       clearTimeout(stuckTimer)
       hideProgress()
+      coverApp(false)
+    }
+
+    const finish = function () {
+      finished = true
+      cleanUp()
       if (isIOS && !visible) {
         // iOS only closes the window when it is shown (cordova-plugin-inappbrowser)
         signingWindow.show()
@@ -230,7 +216,6 @@ app.cmdSigning = (function (thisModule) {
       } else {
         signingWindow.close()
       }
-      coverApp(false)
     }
 
     // the user has something to do on the official website, or something unexpected happened there
@@ -239,8 +224,7 @@ app.cmdSigning = (function (thisModule) {
       hideProgress()
       if (!visible) {
         visible = true
-        // ex: shown because it got stuck, so the page must not stay greyed out
-        run('window.__denunciaCmdHelper && window.__denunciaCmdHelper.removeOverlay()')
+        removeOverlay() // ex: shown because it got stuck, so the page must not stay greyed out
         coverApp(true)
         signingWindow.show()
       }
@@ -252,7 +236,7 @@ app.cmdSigning = (function (thisModule) {
       if (visible && isIOS) {
         // iOS: once shown it stays shown, as it could not be closed while hidden. The page itself is greyed out
         clearTimeout(stuckTimer)
-        stuckTimer = setTimeout(() => run('window.__denunciaCmdHelper && window.__denunciaCmdHelper.removeOverlay()'), STUCK_TIMEOUT)
+        stuckTimer = setTimeout(removeOverlay, STUCK_TIMEOUT)
         return
       }
       if (visible) {
@@ -270,7 +254,7 @@ app.cmdSigning = (function (thisModule) {
       stuckTimer = setTimeout(showWindow, STUCK_TIMEOUT)
     }
 
-    hideWindow('A preparar a assinatura do seu PDF…')
+    hideWindow(STEP_TEXTS.intro)
 
     // Each page is handled once, as soon as its content is ready. Not only on "loadstop": on iOS some
     // pages of the official website take many seconds to finish loading (ex: the preview of the PDF)
@@ -281,35 +265,31 @@ app.cmdSigning = (function (thisModule) {
     const handlePage = function (id, isLoaded) {
       if (finished || id !== pageId || handledPageId === id) return Promise.resolve()
       // null while the page is loading, or while it is still the previous page, already handled
-      const detect = `${pageScript};document.readyState === 'loading' || window.__denunciaCmdHandled ? null : ` +
-        'window.__denunciaCmdHelper.detect()'
-      return run(detect)
-        .then(function (detected) {
-          if (!detected || finished || id !== pageId || handledPageId === id) return
+      return run(`${pageScript};document.readyState === 'loading' ? null : window.__denunciaCmdHelper.detect()`)
+        .then(function (step) {
+          if (!step || finished || id !== pageId || handledPageId === id) return
           // ex: a page in between that submits itself, whose step is only known once loaded
-          if (detected.step === 'unknown' && !isLoaded) return
+          if (step === 'unknown' && !isLoaded) return
           handledPageId = id
           clearInterval(pollTimer)
 
           // counted in a row, as the official website may send the user back to the start (ex: wrong code)
-          const step = detected.step
           lastStepCount = step === lastStep ? lastStepCount + 1 : 1
           lastStep = step
           if (step === 'auth') reachedAuth = true
           if (step === 'intro' && reachedAuth) isRetry = true
           const allowActions = !STEP_LIMITS[step] || lastStepCount <= STEP_LIMITS[step]
 
-          if (STEP_LIMITS[step] && allowActions) {
-            hideWindow(step === 'upload' ? 'A carregar o PDF da sua denúncia…' : 'A preparar a assinatura do seu PDF…')
-          } else if (step === 'download' || step === 'pdfDocument') {
-            hideWindow('A obter o PDF assinado…')
+          if (allowActions && STEP_TEXTS[step]) {
+            hideWindow(STEP_TEXTS[step])
           } else if (step !== 'unknown') {
             showWindow() // ex: phone number and PIN, security code, error, or a step to complete by hand
           }
 
-          return run(`window.__denunciaCmdHandled = true;window.__denunciaCmdHelper.act(${JSON.stringify({
+          return run(`window.__denunciaCmdHelper.act(${JSON.stringify({
             allowActions,
             isRetry,
+            text: STEP_TEXTS[step],
             reason: 'Denúncia de estacionamento',
             location: app.form.getMunicipality(),
             position: SIGNATURE_POSITION
@@ -331,7 +311,7 @@ app.cmdSigning = (function (thisModule) {
     }
 
     signingWindow.addEventListener('loadstart', function () {
-      resetUserAgent()
+      setUserAgent('reset') // the next windows use the APP's user agent
       const id = ++pageId
       clearInterval(pollTimer)
       pollTimer = setInterval(() => handlePage(id, false), PAGE_POLL_INTERVAL)
@@ -365,12 +345,8 @@ app.cmdSigning = (function (thisModule) {
     })
 
     signingWindow.addEventListener('exit', function () {
-      resetUserAgent() // ex: closed before loading anything
-      onClosed()
-      clearInterval(pollTimer)
-      clearTimeout(stuckTimer)
-      hideProgress()
-      coverApp(false)
+      setUserAgent('reset') // ex: closed before loading anything
+      cleanUp()
       if (!finished) {
         onSigningInterrupted(downloadFailed)
       }
@@ -387,74 +363,42 @@ app.cmdSigning = (function (thisModule) {
     return sending.then(() => run(`window.__denunciaCmdHelper.uploadPdf(${JSON.stringify(fileName)})`))
   }
 
-  function isSignedPdf (base64) {
-    try {
-      const content = window.atob(base64)
-      return content.startsWith('%PDF-') && content.includes('/ByteRange')
-    } catch (err) {
-      return false
-    }
-  }
-
+  // cmdSigningPage.js only sends a signed PDF
   function onSignedPdf (base64, fileName) {
-    if (!isSignedPdf(base64)) {
-      console.error('The PDF received from the signing website is not signed')
-      onSigningInterrupted(false)
-      return
-    }
-
     $.jAlert({
       title: 'PDF assinado com sucesso',
       content: 'Abrir-se-á de seguida a sua APP de email, com o PDF digitalmente assinado já em anexo. Só tem de enviar o email.',
       theme: 'dark_blue',
-      btns: [{
-        text: 'Avançar',
-        theme: 'green',
-        class: buttonClass,
-        onClick: function () {
-          app.authentication.sendMailMessageWithCMD([`base64:${fileName}//${base64}`])
-        }
-      }]
+      btns: [button('Avançar', () => app.authentication.sendMailMessageWithCMD([`base64:${fileName}//${base64}`]))]
     })
   }
+
+  // the other ways of sending the complaint, when the helper could not sign the PDF
+  const otherWaysButtons = () => [
+    button('Assinar sozinho, no site', startManual),
+    button('Enviar sem Chave Móvel Digital', () => app.main.sendMailMessageWithoutCMD())
+  ]
 
   function onHelperNotSupported () {
     $.jAlert({
       title: 'Não foi possível usar a ajuda da APP',
       content: 'Neste telemóvel, a APP não consegue carregar o PDF no site da Chave Móvel Digital. Pode assinar o PDF sozinho, no site.',
       theme: 'dark_blue',
-      btns: [
-        { text: 'Assinar sozinho', theme: 'green', class: buttonClass, onClick: startManual },
-        { text: 'Enviar sem Chave Móvel Digital', theme: 'green', class: buttonClass, onClick: () => app.main.sendMailMessageWithoutCMD() }
-      ]
+      btns: otherWaysButtons()
     })
   }
 
   function onSigningInterrupted (downloadFailed) {
-    const btns = [
-      { text: 'Tentar novamente', theme: 'green', class: buttonClass, onClick: startHelper }
-    ]
-
+    const btns = [button('Tentar novamente', startHelper)]
     if (downloadFailed) {
-      btns.push({
-        text: 'Já guardei o PDF assinado',
-        theme: 'green',
-        class: buttonClass,
-        onClick: function () {
-          $.jAlert({
-            title: 'Envio do PDF digitalmente assinado',
-            content: 'Abrir-se-á de seguida a sua APP de email onde terá apenas que anexar o PDF digitalmente assinado. Garanta que anexa apenas o PDF que está digitalmente assinado.',
-            theme: 'dark_blue',
-            btns: [{ text: 'Avançar', theme: 'green', class: buttonClass, onClick: () => app.authentication.sendMailMessageWithCMD() }]
-          })
-        }
-      })
+      btns.push(button('Já guardei o PDF assinado', () => $.jAlert({
+        title: 'Envio do PDF digitalmente assinado',
+        content: 'Abrir-se-á de seguida a sua APP de email onde terá apenas que anexar o PDF digitalmente assinado. Garanta que anexa apenas o PDF que está digitalmente assinado.',
+        theme: 'dark_blue',
+        btns: [button('Avançar', () => app.authentication.sendMailMessageWithCMD())]
+      })))
     }
-
-    btns.push(
-      { text: 'Assinar sozinho, no site', theme: 'green', class: buttonClass, onClick: startManual },
-      { text: 'Enviar sem Chave Móvel Digital', theme: 'green', class: buttonClass, onClick: () => app.main.sendMailMessageWithoutCMD() }
-    )
+    btns.push(...otherWaysButtons())
 
     $.jAlert({
       title: 'PDF não assinado',

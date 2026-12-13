@@ -324,7 +324,7 @@ app.authentication = (function (thisModule) {
 
     cordova.plugins.email.open({
       to: app.contactsFunctions.getEmailOfCurrentSelectedAuthority(), // email addresses for TO field
-      attachments: Array.isArray(attachments) ? attachments : [],
+      attachments: attachments || [],
       subject: app.text.getMailMessageWithCMD('subject'), // subject of the email
       body: app.text.getMailMessageWithCMD('body'), // email body (for HTML, set isHtml to true)
       isHtml: true // indicats if the body is HTML or plain text
