@@ -1,3 +1,24 @@
-<div id="map_section" class="section collapse">
-  <div id="map"></div>
-</div>
+<ion-tab tab="map">
+  <ion-header>
+    <ion-toolbar>
+      <ion-title>Mapa</ion-title>
+    </ion-toolbar>
+    <ion-toolbar>
+      <select class="toolbar-select" id="map_view_select" aria-label="Denúncias a mostrar no mapa"></select>
+    </ion-toolbar>
+  </ion-header>
+  <ion-content id="map_section" scroll-y="false">
+    <div id="map"></div>
+    <!-- while the complaints are loaded, or when they could not be, see js/map.js -->
+    <div id="map_loading" class="empty-state map-state d-none">
+      <ion-spinner></ion-spinner>
+      <p>A carregar o mapa…</p>
+    </div>
+    <div id="map_offline" class="empty-state map-state d-none">
+      <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+      <h3>Sem ligação</h3>
+      <p>O mapa precisa de Internet para mostrar as denúncias.</p>
+      <ion-button fill="outline" id="map_retry">Tentar novamente</ion-button>
+    </div>
+  </ion-content>
+</ion-tab>

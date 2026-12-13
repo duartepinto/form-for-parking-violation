@@ -27,13 +27,13 @@ app.functions = (function (thisModule) {
           // strip out timezone offset from datetime ISO string
           const date = new Date(r.datetime.replace(/[+-]\d\d:\d\d$/, ''))
           console.log(`Time now in ${zone}: ${date.getHours()}:${date.getMinutes()}`)
-          $('#date').datepicker('setDate', date)
+          setFormDate(date)
           const currentTime = pad(date.getHours(), 2) + ':' + pad(date.getMinutes(), 2)
           $('#time').val(currentTime)
         })
         .catch(() => {
           const date = new Date()
-          $('#date').datepicker('setDate', date)
+          setFormDate(date)
           const currentTime = pad(date.getHours(), 2) + ':' + pad(date.getMinutes(), 2)
           $('#time').val(currentTime)
         })
@@ -42,6 +42,27 @@ app.functions = (function (thisModule) {
           resolve()
         })
     })
+  }
+
+  // the date of the occurrence, without the time, the native date input holds it as YYYY-MM-DD
+  function getFormDate () {
+    const value = $('#date').val()
+    if (!value) {
+      return null
+    }
+    const [year, month, day] = value.split('-').map(Number)
+    return new Date(year, month - 1, day)
+  }
+
+  function setFormDate (date) {
+    $('#date').val(`${date.getFullYear()}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`)
+  }
+
+  const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+  // ex: "05 de março de 2026"
+  function formatLongDate (date) {
+    return date ? `${pad(date.getDate(), 2)} de ${MONTHS[date.getMonth()]} de ${date.getFullYear()}` : ''
   }
 
   // limpar a mensagem para o email, remove HTML tags,
@@ -102,6 +123,9 @@ app.functions = (function (thisModule) {
   thisModule.pad = pad
   thisModule.cleanArray = cleanArray
   thisModule.updateDateAndTime = updateDateAndTime
+  thisModule.getFormDate = getFormDate
+  thisModule.setFormDate = setFormDate
+  thisModule.formatLongDate = formatLongDate
   thisModule.isThisAndroid = isThisAndroid
   thisModule.isThis_iOS = isThis_iOS
   thisModule.adaptURItoAndroid = adaptURItoAndroid

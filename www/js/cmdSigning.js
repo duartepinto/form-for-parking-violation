@@ -30,7 +30,7 @@ app.cmdSigning = (function (thisModule) {
     pdfDocument: 'A obter o PDF assinado…'
   }
 
-  const button = (text, onClick) => ({ text, onClick, theme: 'green', class: 'ja_btn ja_btn_green jButtonAlert' })
+  const button = (text, onClick) => ({ text, onClick })
 
   $(document).on('click', 'a.cmd-signing-source-link', function (event) {
     event.preventDefault()
@@ -64,25 +64,22 @@ app.cmdSigning = (function (thisModule) {
       '<p><b>Sozinho</b>: faz tudo no site da Chave Móvel Digital, no seu navegador.</p>' +
       '<p style="font-size:80%"><i class="fa-solid fa-shield-halved"></i> A APP não lê nem guarda os seus dados da ' +
       'Chave Móvel Digital. É de código aberto: ' +
-      `<a href="${PAGE_SCRIPT_SOURCE_URL}" class="cmd-signing-source-link">ver o código</a>.</p>` +
-      '<div class="form-check">' +
-      '<input class="form-check-input" type="checkbox" id="cmd_signing_remember_choice">' +
-      '<label class="form-check-label" for="cmd_signing_remember_choice">Lembrar a minha escolha</label>' +
-      '</div>'
+      `<a href="${PAGE_SCRIPT_SOURCE_URL}" class="cmd-signing-source-link">ver o código</a>.</p>`
 
-    const rememberIfChecked = (mode) => {
-      if ($('#cmd_signing_remember_choice').is(':checked')) {
+    // values are those of the checked inputs, the checkbox below
+    const rememberIfChecked = (mode, values) => {
+      if (values && values.includes('remember')) {
         setMode(mode)
       }
     }
 
-    $.jAlert({
+    app.dialogs.alert({
       title: 'Como prefere assinar?',
       content,
-      theme: 'dark_blue',
-      btns: [
-        button('Com a ajuda da APP', () => { rememberIfChecked('helper'); startHelper() }),
-        button('Sozinho', () => { rememberIfChecked('manual'); startManual() })
+      inputs: [{ type: 'checkbox', label: 'Lembrar a minha escolha', value: 'remember' }],
+      buttons: [
+        button('Sozinho', (values) => { rememberIfChecked('manual', values); startManual() }),
+        button('Com a ajuda da APP', (values) => { rememberIfChecked('helper', values); startHelper() })
       ]
     })
   }
@@ -95,11 +92,10 @@ app.cmdSigning = (function (thisModule) {
     Promise.all([app.authentication.generatePdf(), loadPageScript(), previousWindowClosed])
       .then(function ([{ base64, fileName }, pageScript]) {
         if (base64.length * 3 / 4 > MAX_PDF_BYTES) {
-          $.jAlert({
+          app.dialogs.alert({
             title: 'PDF demasiado grande',
             content: 'O site da Chave Móvel Digital só aceita PDFs até 3 MB, e o PDF desta denúncia é maior. ' +
-              'Experimente remover algumas fotos e tente novamente.',
-            theme: 'dark_blue'
+              'Experimente remover algumas fotos e tente novamente.'
           })
           return
         }
@@ -107,7 +103,7 @@ app.cmdSigning = (function (thisModule) {
       })
       .catch(function (err) {
         console.error('Error preparing the signing helper', err)
-        window.alert('Houve um erro na geração do PDF')
+        app.dialogs.alert({ title: 'Erro', content: 'Houve um erro na geração do PDF' })
       })
   }
 
@@ -148,14 +144,9 @@ app.cmdSigning = (function (thisModule) {
       $('#cmd_signing_progress_text').text(text)
       return
     }
-    progressDialog = $.jAlert({
-      content: '<div style="text-align:center"><div class="spinner-border text-primary mb-3" role="status"></div>' +
-        `<p id="cmd_signing_progress_text">${text}</p></div>`,
-      theme: 'dark_blue',
-      closeBtn: false,
-      closeOnClick: false,
-      closeOnEsc: false,
-      btns: [button('Cancelar', onCancel)]
+    progressDialog = app.dialogs.progress({
+      content: `<span id="cmd_signing_progress_text">${text}</span>`,
+      onCancel
     })
   }
 
@@ -169,7 +160,7 @@ app.cmdSigning = (function (thisModule) {
 
   function hideProgress () {
     if (progressDialog) {
-      progressDialog.closeAlert()
+      progressDialog.close()
       progressDialog = null
     }
   }
@@ -365,11 +356,10 @@ app.cmdSigning = (function (thisModule) {
 
   // cmdSigningPage.js only sends a signed PDF
   function onSignedPdf (base64, fileName) {
-    $.jAlert({
+    app.dialogs.alert({
       title: 'PDF assinado com sucesso',
       content: 'Abrir-se-á de seguida a sua APP de email, com o PDF digitalmente assinado já em anexo. Só tem de enviar o email.',
-      theme: 'dark_blue',
-      btns: [button('Avançar', () => app.authentication.sendMailMessageWithCMD([`base64:${fileName}//${base64}`]))]
+      buttons: [button('Avançar', () => app.authentication.sendMailMessageWithCMD([`base64:${fileName}//${base64}`]))]
     })
   }
 
@@ -380,33 +370,30 @@ app.cmdSigning = (function (thisModule) {
   ]
 
   function onHelperNotSupported () {
-    $.jAlert({
+    app.dialogs.alert({
       title: 'Não foi possível usar a ajuda da APP',
       content: 'Neste telemóvel, a APP não consegue carregar o PDF no site da Chave Móvel Digital. Pode assinar o PDF sozinho, no site.',
-      theme: 'dark_blue',
-      btns: otherWaysButtons()
+      buttons: otherWaysButtons()
     })
   }
 
   function onSigningInterrupted (downloadFailed) {
     const btns = [button('Tentar novamente', startHelper)]
     if (downloadFailed) {
-      btns.push(button('Já guardei o PDF assinado', () => $.jAlert({
+      btns.push(button('Já guardei o PDF assinado', () => app.dialogs.alert({
         title: 'Envio do PDF digitalmente assinado',
         content: 'Abrir-se-á de seguida a sua APP de email onde terá apenas que anexar o PDF digitalmente assinado. Garanta que anexa apenas o PDF que está digitalmente assinado.',
-        theme: 'dark_blue',
-        btns: [button('Avançar', () => app.authentication.sendMailMessageWithCMD())]
+        buttons: [button('Avançar', () => app.authentication.sendMailMessageWithCMD())]
       })))
     }
     btns.push(...otherWaysButtons())
 
-    $.jAlert({
+    app.dialogs.alert({
       title: 'PDF não assinado',
       content: downloadFailed
         ? 'A APP não conseguiu obter o PDF assinado. Se o guardou no telemóvel, pode anexá-lo manualmente ao email.'
         : 'A assinatura do PDF não chegou ao fim.',
-      theme: 'dark_blue',
-      btns
+      buttons: btns
     })
   }
 

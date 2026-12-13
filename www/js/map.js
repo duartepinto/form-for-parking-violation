@@ -15,6 +15,7 @@ app.map = (function (thisModule) {
   let markersGroups // groups of markers, by type of occurence
   let allDbEntries // all entries fetched from database
   let isMapInitiated = false
+  let isLoading = false // the entries of the map are being fetched
 
   function init () {
     // populate select box to select map view, i.e, filter ocurrences/drops in the map
@@ -34,16 +35,7 @@ app.map = (function (thisModule) {
 
     // to get all entries to show on the map, it does it in the init in the background
     // after opening the app for faster processing when user clicks on map section
-    const tLoadMapInit = performance.now() // to measure performance
-    getAllEntries((err) => {
-      if (!err) {
-        processMapMarkers()
-        initializeMap(() => {
-          isMapInitiated = true
-          console.log('Processing map took ' + Math.round(performance.now() - tLoadMapInit) + ' milliseconds')
-        })
-      }
-    })
+    loadEntries()
 
     // populates select box
     for (const key in markersGroups) {
@@ -55,21 +47,55 @@ app.map = (function (thisModule) {
     $('#map_view_select').on('change', function () {
       tryToShowMap(this.value)
     })
+
+    $('#map_retry').on('click', function () {
+      tryToShowMap($('#map_view_select').val())
+    })
+  }
+
+  // fetches the entries of the map and creates it, or shows that it could not, ex: the APP is offline
+  function loadEntries () {
+    isLoading = true
+    updateState()
+    const tLoadMapInit = performance.now() // to measure performance
+    getAllEntries((err) => {
+      if (err) {
+        isLoading = false
+        updateState()
+        return
+      }
+      processMapMarkers()
+      initializeMap(() => {
+        isMapInitiated = true
+        isLoading = false
+        updateState()
+        console.log('Processing map took ' + Math.round(performance.now() - tLoadMapInit) + ' milliseconds')
+      })
+    })
+  }
+
+  function updateState () {
+    $('#map_loading').toggleClass('d-none', isMapInitiated || !isLoading)
+    $('#map_offline').toggleClass('d-none', isMapInitiated || isLoading)
   }
 
   // does not show map until the DB entries are loaded
   function tryToShowMap (selectOption) {
-    if (!isMapInitiated) {
-      setTimeout(() => {
-        if (isMapInitiated) {
-          showMap(selectOption)
-        } else {
-          tryToShowMap(selectOption)
-        }
-      }, 500)
-    } else {
+    if (isMapInitiated) {
       showMap(selectOption)
+      return
     }
+    if (!isLoading) {
+      loadEntries() // tries again, ex: the APP was offline
+    }
+    // waits for the entries, as long as they are being fetched
+    setTimeout(() => {
+      if (isMapInitiated) {
+        showMap(selectOption)
+      } else if (isLoading) {
+        tryToShowMap(selectOption)
+      }
+    }, 500)
   }
 
   // selectOption can be: 'all', 'mine' or the respective legal basis ('passeios', 'na_passadeira', etc.)
@@ -109,6 +135,8 @@ app.map = (function (thisModule) {
     const mapOptions = {
       center: [latitude, longitude],
       zoom: 8,
+      minZoom: 6,
+      maxZoom: 19, // also needed by the clusters of markers
       maxBounds: L.latLngBounds(L.latLng(43.882057, -11.030141), L.latLng(35.942436, -4.104133)), // Portugal
       zoomControl: false,
       attributionControl: true, // attribution is required by the OpenStreetMap tile usage policy
@@ -117,17 +145,10 @@ app.map = (function (thisModule) {
 
     map = L.map('map', mapOptions)
 
-    // add the OpenStreetMap tiles
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      minZoom: 6,
-      attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map)
-    map.attributionControl.setPrefix(false)
+    // the map is created while its tab is hidden, with no size, so it is resized when its tab shows
+    new window.ResizeObserver(() => map.invalidateSize()).observe(map.getContainer())
 
-    setInterval(function () {
-      map.invalidateSize()
-    }, 500)
+    map.attributionControl.setPrefix(false)
 
     map.on('popupopen', function (e) {
       $('img.photo-in-popup').on('load', function () {
@@ -135,18 +156,69 @@ app.map = (function (thisModule) {
       })
     })
 
-    // when map is loaded
-    map.whenReady(function () {
-      // adjust height of map_section div, the heigh of map should be the height of content
-      // minus the height of header and minus height of a spacer (<hr>)
-      const height = window.innerHeight - // screen useful height
-        $('#content hr').outerHeight(true) - // spacer between header and lower section
-        $('#content .container-fluid.section-head.d-flex.flex-row').outerHeight(true) - // header
-        ($('#content').innerWidth() - $('#content').width()) // pading of #content
+    createBaseLayer().then(function (layer) {
+      layer.addTo(map)
+      // when map is loaded
+      map.whenReady(function () {
+        map.invalidateSize()
+        callback()
+      })
+    })
+  }
 
-      $('#map_section').css('height', height + 'px')
-      map.invalidateSize()
-      callback()
+  // the map's look: CARTO's Positron style, drawn by MapLibre GL, which is free and needs no key
+  const MAP_STYLE = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
+
+  // MapLibre is big, so it is only loaded when the map is created, in the background, not when the APP starts.
+  // Without WebGL, or if it cannot be loaded, the map shows OpenStreetMap's own tiles instead
+  function createBaseLayer () {
+    if (!isWebGLSupported()) {
+      return Promise.resolve(getOpenStreetMapLayer())
+    }
+    return Promise.all([
+      loadFile('link', 'css/res/maplibre-gl.css'),
+      loadFile('script', 'js/res/maplibre-gl.js')
+        .then(() => loadFile('script', 'js/res/leaflet-maplibre-gl.js'))
+    ]).then(() => L.maplibreGL({
+      style: MAP_STYLE,
+      // required by both the OpenStreetMap and CARTO terms
+      attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+    })).catch(err => {
+      console.error('Could not load MapLibre', err)
+      return getOpenStreetMapLayer()
+    })
+  }
+
+  function getOpenStreetMapLayer () {
+    return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      minZoom: 6,
+      attribution: '&copy; OpenStreetMap contributors' // required by the OpenStreetMap tile usage policy
+    })
+  }
+
+  function isWebGLSupported () {
+    try {
+      const canvas = document.createElement('canvas')
+      return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'))
+    } catch (err) {
+      return false
+    }
+  }
+
+  // adds a script or a stylesheet to the page, resolving once it is loaded
+  function loadFile (tag, url) {
+    return new Promise((resolve, reject) => {
+      const el = document.createElement(tag)
+      if (tag === 'link') {
+        el.rel = 'stylesheet'
+        el.href = url
+      } else {
+        el.src = url
+      }
+      el.onload = resolve
+      el.onerror = () => reject(Error('Could not load ' + url))
+      document.head.appendChild(el)
     })
   }
 
@@ -156,6 +228,7 @@ app.map = (function (thisModule) {
       url: requestHistoricUrl,
       type: 'GET',
       crossDomain: true,
+      timeout: 15000, // ms, after which the user is offered to try again
       headers: app.dbServerLink.getAjaxHttpHeaderKeys(),
       success: function (data) {
         if (data && data.length) {
@@ -258,9 +331,9 @@ app.map = (function (thisModule) {
     if (app.functions.isCurrentUserAnAdmin()) {
       app.dbServerLink.setEntryInDbAsDeleted(dbElement, 'admin', (err) => {
         if (!err) {
-          window.alert('Entrada marcada como apagada')
+          app.dialogs.alert({ content: 'Entrada marcada como apagada' })
         } else {
-          window.alert('Erro a tentar marcar entrada como apagada\n\n' + JSON.stringify(err, {}, 2))
+          app.dialogs.alert({ title: 'Erro', content: 'Erro a tentar marcar entrada como apagada<br><br>' + JSON.stringify(err, {}, 2) })
         }
       })
     }

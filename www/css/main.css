@@ -1,47 +1,229 @@
-h1 {
-  text-align: center
+/* ---------------------------------------------------
+    THEME
+----------------------------------------------------- */
+
+:root {
+  --ion-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  --ion-color-primary: #0057c8;
+  --ion-color-primary-rgb: 0, 87, 200;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #004db0;
+  --ion-color-primary-tint: #1a68ce;
+
+  --field-label-color: #5c5c61;
 }
 
-/* keep the heading sizes of Bootstrap 4, Bootstrap 5 makes them smaller on small screens */
-h3, .h3 {
-  font-size: 1.75rem;
+/* see ionic/bundle.js */
+html.android-app {
+  --ion-safe-area-top: 0px;
+  --ion-safe-area-right: 0px;
+  --ion-safe-area-bottom: 0px;
+  --ion-safe-area-left: 0px;
 }
 
-h4, .h4 {
-  font-size: 1.5rem;
+/* Bootstrap, still loaded for the dialogs and the history list, sets these on body */
+body {
+  font-family: var(--ion-font-family);
+  font-size: 16px;
+  line-height: normal;
+  /* on iOS the header is transparent above the large title, the pages have this color */
+  background: var(--ion-color-light);
 }
 
-select {
-  max-width: 500px;
+/* ---------------------------------------------------
+    SECTIONS OF A PAGE: title above an inset list
+----------------------------------------------------- */
+
+.section-title {
+  margin: 20px 20px 0;
+  font-size: 13px;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--field-label-color);
 }
 
-#content {
+.md .section-title {
+  margin-left: 16px;
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: none;
+  color: var(--ion-color-primary);
+}
+
+.section-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-right: 8px;
+}
+
+.section-title-row .section-title {
+  white-space: nowrap;
+}
+
+/* with large text, the buttons go below the title rather than breaking into lines */
+.section-actions {
+  display: flex;
+  margin-left: auto;
+}
+
+.section-actions ion-button::part(native) {
+  white-space: nowrap;
+}
+
+/* the label of the free plate format, which is long, wraps with large text */
+#free_plate::part(label) {
+  white-space: normal;
+}
+
+.section-note {
+  margin: 0 20px;
+  font-size: 13px;
+  color: var(--field-label-color);
+}
+
+ion-list[inset] {
+  margin-top: 8px;
+}
+
+/* ---------------------------------------------------
+    FIELDS: a native input with its label above, inside an ion-item
+----------------------------------------------------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+}
+
+.field label {
+  margin: 0;
+  font-size: 13px;
+  color: var(--field-label-color);
+}
+
+.field-row {
+  display: flex;
+  gap: 16px;
   width: 100%;
 }
 
-#sub_title{
-  width:90%;
-  margin:0 auto;
-  text-align:justify;
-  font-size:16
+.field-grow {
+  flex: 3;
 }
 
-.header {
-  font-size: 200%;
+.field-small {
+  flex: 1;
 }
 
-.lead{
-  text-align: justify;
+.field-medium {
+  flex: 2;
 }
 
-.lh80 {
-  line-height: 80%;
+.field-input {
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 24px 2px 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: 16px 16px;
+  color: var(--ion-text-color, #000);
+  font: inherit;
+  font-size: 17px;
 }
 
-.jButtonAlert{
-  height: 45px;
-  line-height: 40px;
-  text-align: center;
+.md .field-input {
+  font-size: 16px;
+}
+
+select.field-input:not([multiple]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%238e8e93' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m4 6 4 4 4-4'/%3e%3c/svg%3e");
+}
+
+select.field-input[multiple] {
+  overflow: hidden;
+}
+
+.field-input::placeholder {
+  color: #a3a3a8;
+}
+
+.field-help {
+  font-size: 13px;
+  color: var(--field-label-color);
+}
+
+/* field states, see js/fieldStates.js */
+.field-input.is-valid {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23198754' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m3 8.5 3 3 7-7'/%3e%3c/svg%3e");
+}
+
+.field-input.is-invalid {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3ccircle cx='8' cy='8' r='7' fill='%23c62828'/%3e%3cpath stroke='white' stroke-linecap='round' stroke-width='1.6' d='M8 4.5v4.2M8 11.2v.1'/%3e%3c/svg%3e");
+}
+
+/* iOS centers the value of date and time inputs */
+.field-input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+/* date and time inputs already show the picker icon there */
+.field-input[type="date"],
+.field-input[type="time"] {
+  padding-right: 0;
+  background-image: none !important;
+}
+
+.field:has(.is-invalid) label {
+  color: #c62828;
+}
+
+.field-input.is-warning {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23cc9a06'%3e%3cpath d='M8.98 1.56a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2'/%3e%3c/svg%3e");
+}
+
+.warning-feedback {
+  color: #8a6500;
+}
+
+/* while the address is being fetched, see js/localization.js */
+.field-input.loading {
+  background-image: url("res/images/loading.gif") !important;
+}
+
+.choice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+}
+
+.choice-row input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ion-color-primary);
+}
+
+.item-link {
+  display: block;
+  width: 100%;
+  padding: 12px 0;
+  color: inherit;
+  text-decoration: none;
 }
 
 /*hides spin buttons on form input number*/
@@ -54,144 +236,463 @@ input[type="number"] {
   -moz-appearance: textfield;
 }
 
-#message{
-  text-align:left;
-  display:block;
-  width:100%;
-  font-size:16
+/* ---------------------------------------------------
+    PHOTOS
+----------------------------------------------------- */
+
+.photo-strip {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px 0;
+  overflow-x: auto;
 }
 
-#mail_message{
+.photo-strip .img-container {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 84px;
+}
+
+/* the next empty container shows, see updateImgContainers() in js/form.js */
+.photo-strip .img-container:not(:first-of-type) {
   display: none;
 }
 
-.border-element {
-  border: solid 2px #343a40;
-  border-radius: .50rem;
-  margin: 18px 4px;
-  padding: 15px 0 0 0;
-}
-
-/* Images section */
-#main_form img{
-  border: 2px solid black !important;
-  border-radius: 10px !important;
-  padding: 0 !important;
-  width: 100%;
+.photo-strip img {
   display: none;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
 }
 
-#historic img {
-  border: 0;
-  width: 100%;
+.photo-strip .has-photo img {
   display: block;
 }
 
-#historic .historic_element {
-  background: transparent;
+/* the photos come first, and then the button to add one, whichever slots they are in */
+.photo-strip .img-container:not(.has-photo) {
+  order: 1;
 }
 
-/* Map section */
-#map_section, #map {
-  height: 100%;
-  width: 100%;
-  margin: 0;
+.photo-add {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1.5px dashed #a3a3a8;
+  border-radius: 12px;
+  background: var(--ion-item-background, #fff);
+  color: var(--ion-color-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.photo-add ion-icon {
+  font-size: 24px;
+}
+
+/* with a photo, tapping it replaces it */
+.has-photo .photo-add {
+  opacity: 0;
+}
+
+.photo-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
   padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
 }
 
-#map .gm-style-iw.gm-style-iw-c {
-  max-width: none !important;
+.has-photo .photo-remove {
+  display: flex;
 }
 
-#map .leaflet-popup-scrolled {
-  border-top: none;
+/* ---------------------------------------------------
+    NOTICE: date and place of a gallery photo, see js/photoData.js
+----------------------------------------------------- */
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 8px 16px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(var(--ion-color-primary-rgb), 0.08);
+  font-size: 14px;
 }
 
-#cmd_how_it_works img{
-  border: none !important;
-  width: 100%;
-  padding: 10px 0 !important;
-  display: block !important;
-}
-
-/* remove buttons */
-#remImg_1, #remImg_2, #remImg_3, #remImg_4{
+.notice.d-none {
   display: none;
 }
-/* hides all image containers except the first */
-#image_selector .img-container:not(:first-of-type) {
-  display: none;
-}
-/* === */
 
-button#save_personal_data {
-  display: none;
+.notice > ion-icon {
+  flex: none;
+  margin-top: 1px;
+  font-size: 18px;
+  color: var(--ion-color-primary);
 }
 
-.ja_button_with_icon {
-  width: unset !important;
-  padding: 10px 15px !important;
-  margin: 0 8px;
+.notice-body {
+  flex: 1;
 }
 
-.ja_300px {
-  width: 300px !important;
+.link-button,
+.icon-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ion-color-primary);
+  font: inherit;
 }
 
-.note {
-  font-size: 0.82em;
+.icon-button {
+  display: flex;
+  font-size: 18px;
+  color: var(--field-label-color);
 }
 
-/* Image Designing Propoerties */
-.thumb {
-  height: 75px;
-  border: 1px solid #000;
-  margin: 10px 5px 0 0;
+/* ---------------------------------------------------
+    BUTTONS
+----------------------------------------------------- */
+
+.footer-button {
+  margin: 4px 16px;
 }
+
+/* Material 3 buttons are no longer in capitals */
+.md ion-button::part(native),
+.md ion-alert .alert-button {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+#getCurrentAddresBtn.spinning ion-icon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------------------------------------------------
+    REVIEW AND TEXT PAGES
+----------------------------------------------------- */
 
 .mailmessage {
-  border-width: 2px;
-  border-color: black;
-  border-style: solid;
-  background-color: white;
-  color: black;
-  font-family: monospace;
-  padding: 20px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #fff;
+  color: #1c1c1e;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
-.loading {
-  background-color: #ffffff;
-  background-image: url("res/images/loading.gif") !important;
-  background-size: 25px 25px;
-  background-position:right center;
-  background-repeat: no-repeat;
+.text-page h3,
+.text-page h4 {
+  margin: 24px 0 8px;
+  font-size: 20px;
+  font-weight: 600;
 }
 
-.historic-loading {
-  background-color: transparent;
-  background-image: url("res/images/loading.gif") !important;
-  background-size: 60px 60px;
-  background-position:center center;
-  background-repeat: no-repeat;
+.text-page h3:first-child,
+.text-page h4:first-child {
+  margin-top: 0;
+}
+
+.text-page .lead {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: inherit;
+}
+
+#cmd_how_it_works img {
+  display: block;
   width: 100%;
-  height: 150px;
+  padding: 10px 0;
 }
 
 #cmd_how_it_works a {
   text-decoration: underline;
 }
 
-/* like Bootstrap's .is-valid, in yellow, see js/fieldStates.js */
-.form-control.is-warning {
-  border-color: var(--bs-warning);
-  padding-right: calc(1.5em + 0.75rem);
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23cc9a06'%3e%3cpath d='M8.98 1.56a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2'/%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: right calc(0.375em + 0.1875rem) center;
-  background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+/* ---------------------------------------------------
+    PHOTO VIEWER, see js/photoViewer.js
+----------------------------------------------------- */
+
+/* the toolbar stays light, as the status bar's icons above it are dark */
+.photo-viewer ion-content {
+  --background: #000;
 }
 
-.form-control.is-warning:focus {
-  border-color: var(--bs-warning);
-  box-shadow: 0 0 0 0.25rem rgba(var(--bs-warning-rgb), 0.25);
+/* the photos side by side, one per screen */
+.viewer-slides {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.viewer-slide {
+  flex: 0 0 100%;
+  display: flex;
+  overflow: hidden;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  scrollbar-width: none;
+  /* pinch to zoom is handled by js/photoViewer.js */
+  touch-action: pan-x pan-y;
+}
+
+/* a zoomed photo is moved by dragging it, without going to the next photo */
+.viewer-slide.zoomed {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.viewer-slide.zoomed img {
+  max-width: none;
+  max-height: none;
+}
+
+.viewer-slide img {
+  flex: none;
+  /* centered, and still fully reachable when it is bigger than the screen */
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ---------------------------------------------------
+    KEYBOARD: on Android the app shrinks when it opens, see js/tabs.js
+----------------------------------------------------- */
+
+.keyboard-open ion-tab-bar,
+.keyboard-open ion-tab[tab=report] ion-footer {
+  display: none;
+}
+
+/* ---------------------------------------------------
+    MAP
+----------------------------------------------------- */
+
+#map {
+  position: absolute;
+  inset: 0;
+}
+
+#map .leaflet-popup-scrolled {
+  border-top: none;
+}
+
+.toolbar-select {
+  width: calc(100% - 32px);
+  margin: 0 16px 8px;
+  padding: 6px 28px 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  appearance: none;
+  background: rgba(118, 118, 128, 0.12) url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%238e8e93' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m4 6 4 4 4-4'/%3e%3c/svg%3e") no-repeat right 8px center / 14px;
+  font: inherit;
+  font-size: 15px;
+}
+
+/* ---------------------------------------------------
+    HISTORY: a card for each complaint sent, see js/historic.js
+----------------------------------------------------- */
+
+#historic {
+  padding: 8px 16px 24px;
+}
+
+.history-card {
+  margin-bottom: 16px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.history-photos {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.history-photo {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: var(--ion-color-light);
+  scroll-snap-align: start;
+}
+
+.history-photo img {
+  display: block;
+  width: auto;
+  height: 160px;
+  object-fit: cover;
+}
+
+.history-photos.single .history-photo {
+  flex: 1 1 auto;
+}
+
+.history-photos.single .history-photo img {
+  width: 100%;
+  height: 200px;
+}
+
+.history-body {
+  padding: 12px 16px 4px;
+}
+
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.history-car {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* like a Portuguese plate */
+.history-plate {
+  padding: 1px 6px;
+  border: 1px solid #c7c7cc;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.history-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--ion-color-success);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.history-penalty {
+  margin: 6px 0 8px;
+}
+
+.history-details {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--field-label-color);
+  font-size: 14px;
+}
+
+.history-details li {
+  display: flex;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.history-details ion-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  font-size: 16px;
+}
+
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0 8px 8px;
+}
+
+.history-actions .history-delete {
+  margin-left: auto;
+}
+
+/* ---------------------------------------------------
+    EMPTY STATES: loading, no data, no connection
+----------------------------------------------------- */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 32px;
+  text-align: center;
+  color: var(--field-label-color);
+}
+
+.empty-state ion-icon {
+  font-size: 48px;
+}
+
+.empty-state h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ion-text-color, #000);
+}
+
+.empty-state p {
+  margin: 0 0 8px;
+}
+
+/* over the map */
+.map-state {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  justify-content: center;
+  background: var(--ion-color-light);
+}
+
+/* ---------------------------------------------------
+    DIALOGS, see js/dialogs.js
+----------------------------------------------------- */
+
+.dialog-progress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.dialog-progress ion-spinner {
+  flex: none;
+  color: var(--ion-color-primary);
+}
+
+ion-alert .alert-button.alert-button-role-destructive {
+  color: var(--ion-color-danger);
+}
+
+.note {
+  font-size: 0.82em;
 }

@@ -15,11 +15,14 @@ app.localization = (function (thisModule) {
     }
   }
 
-  // botão Atualizar
-  $('#getCurrentAddresBtn').on('click', function () {
+  // "Posição atual" button, and pulling down the form
+  function useCurrentDateAndPosition () {
     app.functions.updateDateAndTime()
     getGeolocation()
-  })
+    app.photoData.stopUsing()
+  }
+
+  $('#getCurrentAddresBtn').on('click', useCurrentDateAndPosition)
 
   /* Geo location functions */
   // so that a late answer from the GPS does not replace a newer location, ex: from a photo
@@ -74,9 +77,8 @@ app.localization = (function (thisModule) {
     }
     app.form.stopSpinner()
 
-    $.jAlert({
+    app.dialogs.alert({
       title: 'Erro na obtenção do local da ocorrência!',
-      theme: 'red',
       content: 'Confirme se tem o GPS ligado e autorizado, e se tem acesso à Internet. Caso contrário pode introduzir manualmente a Localidade, Concelho, Local (rua, travessa, etc.) e número de porta da ocorrência.'
     })
     GPSLoadingOnFields(false)
@@ -225,6 +227,10 @@ app.localization = (function (thisModule) {
           $('#locality').val(municipalityFromFile)
         }
         $('#municipality').val(municipalityFromFile)
+      } else {
+        // not to keep the ones of a previous location, ex: of a photo
+        $('#locality').val('')
+        $('#municipality').val('')
       }
     }
 
@@ -338,6 +344,7 @@ app.localization = (function (thisModule) {
   /* === Public methods to be returned === */
   thisModule.loadMapsApi = loadMapsApi
   thisModule.getGeolocation = getGeolocation
+  thisModule.useCurrentDateAndPosition = useCurrentDateAndPosition
   thisModule.setCoordinates = setCoordinates
   thisModule.useCoordinates = useCoordinates
   thisModule.getCoordinates = getCoordinates

@@ -1,74 +1,144 @@
-<div id="personal_data" class="section collapse">
-  <div class="row">
-    <div class="col-12 col-sm-3 mb-3">
-      <label class="form-label" for="name">Nome <u>Completo</u></label>
-      <input size="30" id="name" name="O seu Nome Completo" class="form-control mandatory personal_info" type="text" required>
-    </div>
-    <div class="col-12 col-sm-3 policeOfficer mb-3">
-      <label class="form-label" for="email">Email</label>
-      <input size="30" id="email" name="O seu Email" class="form-control personal_info" type="text">
-    </div>
-    <div class="col-12 col-sm-2 citizenDiv mb-3">
-      <label class="form-label" for="id_type">A sua Identificação</label>
-      <select class="form-select personal_info" id="id_type">
-        <option>Cartão de Cidadão</option>
-        <option>Bilhete de Identidade</option>
-        <option>Passaporte</option>
-      </select>
-    </div>
-    <div class="col-12 col-sm-2 citizenDiv mb-3">
-      <label class="form-label" for="id_number">Número </label>
-      <input size="30" id="id_number" name="O seu número de identificação" class="form-control mandatory personal_info" placeholder="00000000" type="text" required>
-    </div>
-    <div class="col-12 col-sm-5 citizenDiv mb-3">
-      <label class="form-label" for="address">A sua Morada </label>
-      <input size="30" id="address" name="A sua morada" class="form-control mandatory personal_info" type="text" required>
-    </div>
-  </div>
+<ion-tab tab="profile">
+  <ion-header>
+    <ion-toolbar>
+      <ion-title>Perfil</ion-title>
+    </ion-toolbar>
+  </ion-header>
 
-  <div class="row">
-    <div class="col-12 col-sm-2 citizenDiv mb-3">
-      <label class="form-label" for="postal_code">Código Postal</label>
-      <input size="10" id="postal_code" name="O seu Código Postal" maxlength="8"
-        class="form-control mandatory personal_info" placeholder="0000-000" type="text" required>
-    </div>
-    <div class="col-12 col-sm-2 citizenDiv mb-3">
-      <label class="form-label" for="address_city">Localidade (da sua residência)</label>
-      <input size="10" id="address_city" name="A Localidade onde reside" class="form-control mandatory personal_info" placeholder="Lisboa" type="text" required>
-    </div>
-  </div>
+  <ion-content id="personal_data" color="light">
+    <ion-header collapse="condense">
+      <ion-toolbar color="light">
+        <ion-title size="large">Perfil</ion-title>
+      </ion-toolbar>
+    </ion-header>
 
-  <div class="row">
-    <div class="col-12 col-sm-4 citizenDiv mb-3">
-      <label class="form-label" for="cmdSigningMode">Assinatura com Chave Móvel Digital</label>
-      <select class="form-select personal_info" id="cmdSigningMode">
-        <option value="ask">Perguntar sempre</option>
-        <option value="helper">Com a ajuda da APP</option>
-        <option value="manual">Sozinho, no site da Chave Móvel Digital</option>
-      </select>
-    </div>
-  </div>
+    <h2 class="section-title">Faço denúncias como</h2>
+    <ion-list inset>
+      <ion-item>
+        <label class="choice-row"><input type="radio" name="typeOfUser" value="citizen" id="userIsCitizen" checked> Cidadão</label>
+      </ion-item>
+      <ion-item>
+        <label class="choice-row"><input type="radio" name="typeOfUser" value="policeOfficer" id="userIsPoliceOfficer"> Agente policial</label>
+      </ion-item>
+    </ion-list>
 
-  <div class="row">
-    <div class="col-12 col-sm-2 citizenDiv mb-3">
-      <button aria-label="Guardar dados" type="button" class="btn btn-success" id="save_personal_data"><i class="fa-solid fa-floppy-disk"></i></button>
-    </div>
-  </div>
+    <h2 class="section-title">Os meus dados</h2>
+    <ion-list inset>
+      <ion-item>
+        <div class="field">
+          <label for="name">Nome completo</label>
+          <input id="name" name="O seu Nome Completo" class="field-input mandatory personal_info" type="text" autocomplete="name" required>
+        </div>
+      </ion-item>
+      <ion-item class="policeOfficer">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="O seu Email" class="field-input personal_info" type="email" autocomplete="email">
+        </div>
+      </ion-item>
+      <ion-item class="citizenDiv">
+        <div class="field-row">
+          <div class="field field-grow">
+            <label for="id_type">Identificação</label>
+            <select class="field-input personal_info" id="id_type">
+              <option>Cartão de Cidadão</option>
+              <option>Bilhete de Identidade</option>
+              <option>Passaporte</option>
+            </select>
+          </div>
+          <div class="field field-medium">
+            <label for="id_number">Número</label>
+            <input id="id_number" name="O seu número de identificação" class="field-input mandatory personal_info" placeholder="00000000" type="text" required>
+          </div>
+        </div>
+      </ion-item>
+      <ion-item class="citizenDiv">
+        <div class="field">
+          <label for="address">Morada</label>
+          <input id="address" name="A sua morada" class="field-input mandatory personal_info" type="text" autocomplete="address-line1" required>
+        </div>
+      </ion-item>
+      <ion-item class="citizenDiv">
+        <div class="field-row">
+          <div class="field field-medium">
+            <label for="postal_code">Código postal</label>
+            <input id="postal_code" name="O seu Código Postal" maxlength="8" inputmode="numeric"
+              class="field-input mandatory personal_info" placeholder="0000-000" type="text" required>
+          </div>
+          <div class="field field-grow">
+            <label for="address_city">Localidade</label>
+            <input id="address_city" name="A Localidade onde reside" class="field-input mandatory personal_info" placeholder="Lisboa" type="text" required>
+          </div>
+        </div>
+      </ion-item>
+    </ion-list>
+    <p class="section-note">Os seus dados ficam guardados apenas neste telemóvel.</p>
 
-  <div class="row">
-    <div class="col-12 col-sm-2 mb-3">
-      <div class="form-check">
-        <input class="form-check-input" type="radio" name="typeOfUser" value="citizen" id="userIsCitizen" checked>
-        <label class="form-check-label" for="userIsCitizen">
-          Cidadão
-        </label>
-      </div>
-      <div class="form-check">
-        <input class="form-check-input" type="radio" name="typeOfUser" value="policeOfficer" id="userIsPoliceOfficer">
-        <label class="form-check-label" for="userIsPoliceOfficer">
-          Agente policial
-        </label>
-      </div>
-    </div>
-  </div>
-</div>
+    <h2 class="section-title citizenDiv">Chave Móvel Digital</h2>
+    <ion-list inset class="citizenDiv">
+      <ion-item>
+        <div class="field">
+          <label for="cmdSigningMode">Assinar o PDF</label>
+          <select class="field-input personal_info" id="cmdSigningMode">
+            <option value="ask">Perguntar sempre</option>
+            <option value="helper">Com a ajuda da APP</option>
+            <option value="manual">Sozinho, no site da Chave Móvel Digital</option>
+          </select>
+        </div>
+      </ion-item>
+      <ion-item button detail id="open_cmd_how_it_works">
+        <ion-icon slot="start" name="information-circle-outline" aria-hidden="true"></ion-icon>
+        <ion-label>Como funciona</ion-label>
+      </ion-item>
+      <ion-item button detail id="open_cmd_legal_basis">
+        <ion-icon slot="start" name="document-text-outline" aria-hidden="true"></ion-icon>
+        <ion-label>Base legal</ion-label>
+      </ion-item>
+      <ion-item>
+        <ion-icon slot="start" name="key-outline" aria-hidden="true"></ion-icon>
+        <a class="item-link aderir_url" href="">Aderir</a>
+      </ion-item>
+      <ion-item>
+        <ion-icon slot="start" name="globe-outline" aria-hidden="true"></ion-icon>
+        <a class="item-link a_minha_area_url" href="">Entrar na minha área</a>
+      </ion-item>
+      <ion-item>
+        <ion-icon slot="start" name="globe-outline" aria-hidden="true"></ion-icon>
+        <a class="item-link assinar_pdf_url" href="">Assinar PDF</a>
+      </ion-item>
+      <ion-item>
+        <ion-icon slot="start" name="globe-outline" aria-hidden="true"></ion-icon>
+        <a class="item-link app_CMD_url" href="">APP para os códigos</a>
+      </ion-item>
+      <ion-item>
+        <ion-icon slot="start" name="globe-outline" aria-hidden="true"></ion-icon>
+        <a class="item-link app_save_PDF" href="">APP para guardar PDF</a>
+      </ion-item>
+    </ion-list>
+
+    <h2 class="section-title">Sobre</h2>
+    <ion-list inset>
+      <ion-item button detail id="open_legal_basis">
+        <ion-icon slot="start" name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+        <ion-label>Base legal desta APP</ion-label>
+      </ion-item>
+      <ion-item button detail id="open_privacy_policy">
+        <ion-icon slot="start" name="document-text-outline" aria-hidden="true"></ion-icon>
+        <ion-label>Política de privacidade</ion-label>
+      </ion-item>
+      <ion-item>
+        <ion-icon slot="start" name="globe-outline" aria-hidden="true"></ion-icon>
+        <a class="item-link" href="https://denuncia-estacionamento.app">Página oficial</a>
+      </ion-item>
+      <ion-item>
+        <ion-icon slot="start" name="bug-outline" aria-hidden="true"></ion-icon>
+        <a class="item-link" href="https://github.com/jfoclpf/form-for-parking-violation/issues">Erros e sugestões</a>
+      </ion-item>
+      <ion-item>
+        <ion-icon slot="start" name="logo-github" aria-hidden="true"></ion-icon>
+        <a class="item-link" href="https://github.com/jfoclpf/form-for-parking-violation/">O código desta APP</a>
+      </ion-item>
+    </ion-list>
+    <p class="section-note version"></p>
+  </ion-content>
+</ion-tab>

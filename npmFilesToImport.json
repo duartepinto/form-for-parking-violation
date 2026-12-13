@@ -3,30 +3,10 @@
     "from": "dist/jquery.min.js",
     "to": "js/res/jquery.min.js"
   },
-  "jquery-ui": [
-    {
-      "from": "dist/jquery-ui.min.js",
-      "to": "js/res/jquery-ui.min.js"
-    },
-    {
-      "from": "dist/themes/base/jquery-ui.min.css",
-      "to": "css/res/jquery-ui/jquery-ui.min.css"
-    },
-    {
-      "from": "dist/themes/base/images",
-      "to": "css/res/jquery-ui/images"
-    }
-  ],
-  "bootstrap": [
-    {
-      "from": "dist/js/bootstrap.bundle.min.js",
-      "to": "js/res/bootstrap.bundle.min.js"
-    },
-    {
-      "from": "dist/css/bootstrap.min.css",
-      "to": "css/res/bootstrap.min.css"
-    }
-  ],
+  "bootstrap": {
+    "from": "dist/css/bootstrap.min.css",
+    "to": "css/res/bootstrap.min.css"
+  },
   "@fortawesome/fontawesome-free": [
     {
       "from": "css/all.min.css",
@@ -35,16 +15,6 @@
     {
       "from": "webfonts",
       "to": "css/res/fontawesome/webfonts"
-    }
-  ],
-  "jAlert": [
-    {
-      "from": "dist/jAlert.min.js",
-      "to": "js/res/jAlert.min.js"
-    },
-    {
-      "from": "dist/jAlert.min.css",
-      "to": "css/res/jAlert.min.css"
     }
   ],
   "leaflet": [
@@ -78,5 +48,23 @@
   "exifr": {
     "from": "dist/lite.umd.js",
     "to": "js/res/exifr.js"
+  },
+  "@ionic/core": {
+    "from": "css/ionic.bundle.css",
+    "to": "css/res/ionic.bundle.css"
+  },
+  "maplibre-gl": [
+    {
+      "from": "dist/maplibre-gl.js",
+      "to": "js/res/maplibre-gl.js"
+    },
+    {
+      "from": "dist/maplibre-gl.css",
+      "to": "css/res/maplibre-gl.css"
+    }
+  ],
+  "@maplibre/maplibre-gl-leaflet": {
+    "from": "leaflet-maplibre-gl.js",
+    "to": "js/res/leaflet-maplibre-gl.js"
   }
 }

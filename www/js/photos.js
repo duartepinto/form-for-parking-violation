@@ -84,7 +84,7 @@ app.photos = (function (thisModule) {
 
   function errorGrantingCameraPermission () {
     console.error('Erro na permissão para aceder à Câmera')
-    window.alert('Erro na permissão para aceder à Câmera')
+    app.dialogs.alert({ title: 'Erro', content: 'Erro na permissão para aceder à câmara' })
   }
 
   function startingCamera (imgNmbr, type, callback) {
@@ -169,7 +169,7 @@ app.photos = (function (thisModule) {
       })
     } else {
       console.error('APP just works for Android or iOS')
-      window.alert('APP just works for Android or iOS')
+      app.dialogs.alert({ title: 'Erro', content: 'Esta APP só funciona em Android e iOS' })
     }
 
     // a gallery photo becomes 'synced' if the user uses its date and place, see app.photoData

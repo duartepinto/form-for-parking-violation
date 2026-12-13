@@ -2,10 +2,10 @@
 
 // Marks fields as valid (green), warning (yellow, valid but not confirmed) or invalid (red)
 app.fieldStates = (function (thisModule) {
-  const FIELDS = '#main_form input.form-control, #main_form select.mandatory, #personal_data input.form-control'
+  const FIELDS = '#main_form input.field-input, #main_form select.mandatory, #personal_data input.field-input'
 
   const validators = {
-    plate: () => $('#free_plate').is(':checked') || app.form.isCarPlateOK(),
+    plate: () => app.form.isFreePlate() || app.form.isCarPlateOK(),
     name: value => app.personalInfo.isFullNameOK(value),
     email: value => app.personalInfo.isEmailOK(value),
     postal_code: () => app.personalInfo.isPostalCodeOK()
@@ -45,7 +45,7 @@ app.fieldStates = (function (thisModule) {
       return
     }
     if (!$feedback.length) {
-      $feedback = $('<div class="warning-feedback small text-warning-emphasis mt-1">').insertAfter($field)
+      $feedback = $('<div class="warning-feedback field-help">').insertAfter($field)
     }
     $feedback.text(warning)
   }

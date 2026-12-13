@@ -55,7 +55,7 @@ app.text = (function (thisModule) {
       }
 
       msg2 = 'No passado dia <b>' +
-        $.datepicker.formatDate("dd' de 'MM' de 'yy", $('#date').datepicker('getDate')) + '</b>' +
+        app.functions.formatLongDate(app.functions.getFormDate()) + '</b>' +
         ($('#time').val() ? ' pelas <b>' + $('#time').val() + '</b>' : '') + // optional
         ', ' + 'na <b>' + app.form.getFullAddress() + '</b>, '
 

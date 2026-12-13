@@ -37,8 +37,6 @@ app.main = (function (thisModule) {
     console.log('$(document).ready started')
     wasInit = false
     document.addEventListener('deviceready', onDeviceReady, false)
-
-    app.sidebar.showSection('main_form')
   })
 
   function onDeviceReady () {
@@ -87,7 +85,7 @@ app.main = (function (thisModule) {
     window.open = cordova.InAppBrowser.open
 
     app.form.init()
-    app.sidebar.init()
+    app.tabs.init()
     app.functions.addFunctionsToPlugins()
 
     // information stored in variable window.localStorage
@@ -157,14 +155,13 @@ app.main = (function (thisModule) {
             'Contudo vários utilizadores movidos por uma lógica vingativa, presumivelmente automobilistas cujas ações foram reportadas, têm dado nota negativa (nota 1) a esta APP na Play Store.<br><br>' +
             'Ajude-nos avaliando o nosso trabalho cívico. Muito obrigados'
 
-          $.jAlert({
+          app.dialogs.alert({
+            title: 'Avalie esta APP',
             content: msg,
-            theme: 'dark_blue',
-            btns: [
+            buttons: [
+              { text: 'Agora não', role: 'cancel' },
               {
                 text: 'Avaliar na Play Store',
-                theme: 'green',
-                class: 'ja_btn ja_btn_green jButtonAlert',
                 onClick: function () {
                   window.localStorage.setItem('didUserAlreadyClickedToEvaluatedApp', 'true')
                   cordova.InAppBrowser.open(thisModule.urls.androidApps.thisApp, '_system')
@@ -193,12 +190,7 @@ app.main = (function (thisModule) {
     }
 
     $('#message').html(mainMessage)
-    $('#mail_message').show()
-
-    // scrolls to the generated message
-    $('html, body').animate({
-      scrollTop: $('#message').offset().top
-    }, 1000)
+    document.getElementById('review_modal').present()
   })
 
   // botão de gerar email
@@ -211,31 +203,16 @@ app.main = (function (thisModule) {
     const typeOfUser = $('input[type=radio][name="typeOfUser"]:checked').val()
 
     if (typeOfUser === 'citizen') {
-      const mensagem = 'A Autoridade Nacional de Segurança Rodoviária (ANSR), num parecer enviado às polícias a propósito desta APP, ' +
-      'refere que as polícias devem de facto proceder à emissão efetiva da multa, perante as queixas dos cidadãos por esta via. ' +
-      'Todavia, refere a ANSR, que os denunciantes deverão posteriormente dirigir-se às instalações da polícia respetiva, para se identificarem presencialmente.<br><br>' +
-      'Caso não se queira dirigir à polícia, terá de se autenticar fazendo uso da <b>Chave  Móvel Digital</b> emitida pela Administração Pública. ' +
-      'Caso não tenha uma, veja no menu principal como pedi-la.'
+      const mensagem = 'Segundo a Autoridade Nacional de Segurança Rodoviária (ANSR), as polícias devem multar perante estas denúncias, ' +
+      'mas quem denuncia terá depois de se identificar presencialmente na polícia. ' +
+      'Se assinar com a Chave Móvel Digital, não precisa de lá ir. Caso não tenha uma, veja em Perfil como pedi-la.'
 
-      $.jAlert({
-        title: 'Deseja autenticar a sua mensagem com Chave Móvel Digital?',
+      app.dialogs.choose({
+        title: 'Como quer enviar a denúncia?',
         content: mensagem,
-        theme: 'dark_blue',
-        btns: [
-          {
-            text: '<b>Usar</b> Chave Móvel Digital',
-            theme: 'green',
-            class: 'ja_btn ja_btn_green jButtonAlert',
-            onClick: function () {
-              app.cmdSigning.start()
-            }
-          },
-          {
-            text: '<b>Não usar</b> Chave Móvel Digital',
-            theme: 'green',
-            class: 'ja_btn ja_btn_green jButtonAlert',
-            onClick: sendMailMessageWithoutCMD
-          }
+        options: [
+          { text: 'Assinar com Chave Móvel Digital', onClick: () => app.cmdSigning.start() },
+          { text: 'Enviar sem assinar', onClick: sendMailMessageWithoutCMD }
         ]
       })
     } else if (typeOfUser === 'policeOfficer') {

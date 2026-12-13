@@ -7,22 +7,38 @@
 </head>
 
 <body>
-  <div class="wrapper">
-    {{> sidebar}}
-
-    <!-- Page Content  -->
-    <div id="content">
-      {{> appHeader}}
-      <hr>
+  <ion-app>
+    <ion-tabs id="tabs">
       {{> mainForm}}
-      {{> personalData}}
       {{> historic}}
       {{> mapSection}}
-      {{> textSections}}
-      {{> mainMessageInline}}
-    </div>
-    {{> scripts}}
-  </div>
+      {{> personalData}}
+
+      <ion-tab-bar slot="bottom">
+        <ion-tab-button tab="report">
+          <ion-icon ios="camera-outline" md="camera" aria-hidden="true"></ion-icon>
+          <ion-label>Denunciar</ion-label>
+        </ion-tab-button>
+        <ion-tab-button tab="historic">
+          <ion-icon ios="time-outline" md="time" aria-hidden="true"></ion-icon>
+          <ion-label>Histórico</ion-label>
+        </ion-tab-button>
+        <ion-tab-button tab="map">
+          <ion-icon ios="map-outline" md="map" aria-hidden="true"></ion-icon>
+          <ion-label>Mapa</ion-label>
+        </ion-tab-button>
+        <ion-tab-button tab="profile">
+          <ion-icon ios="person-circle-outline" md="person-circle" aria-hidden="true"></ion-icon>
+          <ion-label>Perfil</ion-label>
+        </ion-tab-button>
+      </ion-tab-bar>
+    </ion-tabs>
+
+    {{> reviewModal}}
+    {{> photoViewer}}
+    {{> textSections}}
+  </ion-app>
+  {{> scripts}}
 </body>
 
 </html>

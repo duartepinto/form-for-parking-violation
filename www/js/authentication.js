@@ -5,7 +5,7 @@
 
 app.authentication = (function (thisModule) {
   let leftAppToSignPdf = false
-  let jAlertOnAppResume
+  let dialogOnAppResume
 
   function startAuthenticationWithSystemBrowser () {
     leftAppToSignPdf = false
@@ -21,12 +21,12 @@ app.authentication = (function (thisModule) {
           savebase64AsPDF(res.folderpath, res.fileName, base64, 'application/pdf')
         } else {
           console.error('Error getting pdf filename')
-          window.alert('Houve um erro a tentar guardar o PDF. Plataforma não suportada')
+          app.dialogs.alert({ title: 'Erro', content: 'Houve um erro a tentar guardar o PDF. Plataforma não suportada' })
         }
       })
       .catch((err) => {
         console.error('Error while creating pdf: ', err)
-        window.alert('Houve um erro na geração do PDF')
+        app.dialogs.alert({ title: 'Erro', content: 'Houve um erro na geração do PDF' })
       })
   }
 
@@ -131,7 +131,7 @@ app.authentication = (function (thisModule) {
     const onerror = function (err, message) {
       leftAppToSignPdf = false
       console.error(err)
-      window.alert(`Não foi possível salvar o ficheiro na pasta "${folderpath}". ${message}`)
+      app.dialogs.alert({ title: 'Erro', content: `Não foi possível salvar o ficheiro na pasta "${folderpath}". ${message}` })
     }
     // Convert the base64 string in a Blob
     const DataBlob = b64toBlob(content, contentType)
@@ -167,15 +167,12 @@ app.authentication = (function (thisModule) {
     // see https://github.com/jfoclpf/form-for-parking-violation/issues/89
     if (app.functions.isThisAndroid() && parseFloat(device.version) >= 10 && Boolean(window.plugins.socialsharing)) {
       const message = 'Gerar-se-á um ficheiro PDF com a denúncia, guarde-o de seguida num local à sua escolha.<br><br>' +
-        '<span style="font-size:80%">Caso queira guardar no seu sistema de ficheiros Android e não consiga, use a "APP para guardar PDF" que encontra no menu principal.</span>'
+        '<span style="font-size:80%">Caso queira guardar no seu sistema de ficheiros Android e não consiga, use a "APP para guardar PDF" que encontra em Perfil.</span>'
 
-      $.jAlert({
+      app.dialogs.alert({
         content: message,
-        theme: 'dark_blue',
-        btns: [{
+        buttons: [{
           text: 'Avançar',
-          theme: 'green',
-          class: 'ja_btn ja_btn_green jButtonAlert',
           onClick: function () {
             window.plugins.socialsharing.shareWithOptions({
               message: 'PDF para Denúncia de Estacionamento',
@@ -234,16 +231,13 @@ app.authentication = (function (thisModule) {
       'Abrir-se-á de seguida uma janela para assinar o PDF fazendo uso da sua Chave Móvel Digital. No processo, garanta que coloca a assinatura visível no documento.<br><br>' +
       'Após assinar o PDF com a sua Chave Móvel Digital, guarde esse PDF digitalmente assinado e depois regresse novamente a esta APP.<br><br>' +
       '<span style="font-size:80%">Nota: Por vezes o envio de SMS da Chave Móvel Digital não funciona. A responsabilidade por tal falha <b>não é nossa</b>, é dos serviços do Cartão de Cidadão. ' +
-      'No caso de não receber o SMS, experimente usar a APP da Chave Móvel Digital cuja ligação encontra no menu principal desta APP.</span>'
+      'No caso de não receber o SMS, experimente usar a APP da Chave Móvel Digital cuja ligação encontra em Perfil.</span>'
 
-    $.jAlert({
+    app.dialogs.alert({
       title: 'Criação de ficheiro PDF',
       content: msg,
-      theme: 'dark_blue',
-      btns: [{
+      buttons: [{
         text: 'Avançar',
-        theme: 'green',
-        class: 'ja_btn ja_btn_green jButtonAlert',
         onClick: function () {
           cordova.InAppBrowser.open(app.main.urls.Chave_Movel_Digital.assinar_pdf, '_system')
           leftAppToSignPdf = true
@@ -261,33 +255,27 @@ app.authentication = (function (thisModule) {
     }
 
     // if the alert is already open, don't do anything
-    if (jAlertOnAppResume && $.jAlert('current') && jAlertOnAppResume.content === $.jAlert('current').content) {
-      console.log('jAlert window already open, don\'t open a new one')
+    if (dialogOnAppResume && dialogOnAppResume.isOpen()) {
+      console.log('Dialog already open, don\'t open a new one')
       return
     }
 
-    jAlertOnAppResume = $.jAlert({
+    dialogOnAppResume = app.dialogs.alert({
       title: 'PDF digitalmente assinado?',
-      content: 'Consegiu assinar o PDF com sucesso, fazendo uso da sua Chave Móvel Digital?',
-      theme: 'dark_blue',
+      content: 'Conseguiu assinar o PDF com sucesso, fazendo uso da sua Chave Móvel Digital?',
       onClose: function () {
         leftAppToSignPdf = false
       },
-      btns: [
+      buttons: [
         {
           text: 'Sim',
-          theme: 'green',
-          class: 'ja_btn ja_btn_green jButtonAlert',
           onClick: function () {
-            $.jAlert({
+            app.dialogs.alert({
               title: 'Envio do PDF digitalmente assinado',
               content: 'Abrir-se-á de seguida a sua APP de email onde terá apenas que anexar o PDF digitalmente assinado. Garanta que anexa apenas o PDF que está digitalmente assinado.',
-              theme: 'dark_blue',
-              btns: [
+              buttons: [
                 {
                   text: 'Avançar',
-                  theme: 'green',
-                  class: 'ja_btn ja_btn_green jButtonAlert',
                   onClick: () => sendMailMessageWithCMD() // CMD -> Chave Móvel Digital
                 }
               ]
@@ -296,9 +284,7 @@ app.authentication = (function (thisModule) {
         },
         {
           text: 'Não, mas quero tentar novamente',
-          theme: 'green',
-          closeAlert: false,
-          class: 'ja_btn ja_btn_green jButtonAlert',
+          keepOpen: true,
           onClick: function () {
             leftAppToSignPdf = false
             // Opens in the system's default web browser
@@ -307,8 +293,6 @@ app.authentication = (function (thisModule) {
         },
         {
           text: 'Não, mas quero enviar sem Chave Móvel Digital',
-          theme: 'green',
-          class: 'ja_btn ja_btn_green jButtonAlert',
           onClick: function () {
             app.main.sendMailMessageWithoutCMD() // CMD -> Chave Móvel Digital
             leftAppToSignPdf = false

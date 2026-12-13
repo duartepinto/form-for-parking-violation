@@ -150,7 +150,7 @@ app.vehicles = (function (thisModule) {
     const official = formPlate && infos[formPlate]
     switch (fieldId) {
       case 'plate':
-        if ($('#free_plate').is(':checked')) {
+        if (app.form.isFreePlate()) {
           return 'Formato livre, não confirmada no registo oficial'
         }
         return formPlate && infos[formPlate] === null ? 'Não confirmada no registo oficial' : null

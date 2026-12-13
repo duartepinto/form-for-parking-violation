@@ -10,7 +10,7 @@ app.form = (function (thisModule) {
   function init () {
     if (app.functions.isThis_iOS()) {
       $('#plate').removeClass('mandatory')
-      $('#plateDiv').remove()
+      $('#plateDiv, #free_plate_item').remove()
     } else {
       $('#plate').on('input', plateOnInput)
     }
@@ -52,7 +52,7 @@ app.form = (function (thisModule) {
 
   function getDateYYYY_MM_DD () {
     // returns format YYYY-MM-DD
-    return $.datepicker.formatDate("yy'-'mm'-'dd", $('#date').datepicker('getDate'))
+    return $('#date').val()
   }
 
   function getTimeHH_MM () {
@@ -116,9 +116,8 @@ app.form = (function (thisModule) {
       return true
     }
 
-    let to_break = false
-    let error_string = ''
-    let count = 0
+    // the mandatory fields left empty, those of the form and those of Perfil
+    const missing = { form: [], profile: [] }
 
     // loops through mandatory fields
     $('.mandatory').each(function () {
@@ -131,43 +130,26 @@ app.form = (function (thisModule) {
         (val).replace(/^\s+|\s+$/g, '').length === 0
       ) {
         console.log('Error on #' + $(this).attr('id'))
-        error_string += '- ' + $(this).attr('name') + '<br>'
-        count++
-        to_break = true
+        missing[$(this).closest('#personal_data').length ? 'profile' : 'form'].push($(this).attr('name'))
       }
     })
 
-    console.log('#generate_message goes', to_break)
-    if (to_break) {
+    if (missing.form.length || missing.profile.length) {
       app.fieldStates.showMissing()
-      if (count === 1) {
-        $.jAlert({
-          title: 'Erro!',
-          theme: 'red',
-          content: 'Preencha o seguinte campo obrigatório:<br>' + error_string
-        })
-      } else {
-        $.jAlert({
-          title: 'Erro!',
-          theme: 'red',
-          content: 'Preencha os seguintes campos obrigatórios:<br>' + error_string
-        })
-      }
+      showMissingFields(missing)
       return false
     }
 
     // detects if the tipo de ocorrência is correctly filled in
     if ($('#penalties').val().length === 0) {
-      $.jAlert({
+      app.dialogs.alert({
         title: 'Erro na Base Legal',
-        theme: 'red',
         content: 'Insira pelo menos um tipo de ocorrência'
       })
       return false
     } else if ($('#penalties').val().length > 4) {
-      $.jAlert({
+      app.dialogs.alert({
         title: 'Erro na Base Legal',
-        theme: 'red',
         content: 'Insira no máximo 4 tipos de ocorrência'
       })
       return false
@@ -176,28 +158,26 @@ app.form = (function (thisModule) {
     // detects if the name is correctly filled in
     const Name = $('#name').val()
     if (!app.personalInfo.isFullNameOK(Name)) {
-      $.jAlert({
-        title: 'Erro no nome!',
-        theme: 'red',
-        content: 'Insira o nome completo.'
+      app.dialogs.alert({
+        title: 'Nome incompleto',
+        content: 'Insira o nome completo, em Perfil.',
+        buttons: [{ text: 'OK', role: 'cancel' }, goToProfileButton]
       })
       return false
     }
 
     /* if (!app.personalInfo.isPostalCodeOK()) {
-      $.jAlert({
+      app.dialogs.alert({
         title: 'Erro no Código Postal!',
-        theme: 'red',
         content: 'Insira o Código Postal no formato XXXX-XXX'
       })
       return false
     } */
 
     // detects if the Portuguese car plate is correctly filled
-    if (!app.functions.isThis_iOS() && !$('#free_plate').is(':checked') && !isCarPlateOK() && !DEBUG) {
-      $.jAlert({
+    if (!app.functions.isThis_iOS() && !isFreePlate() && !isCarPlateOK() && !DEBUG) {
+      app.dialogs.alert({
         title: 'Erro na matrícula!',
-        theme: 'red',
         content: 'A matrícula que introduziu não é válida'
       })
       return false
@@ -206,15 +186,37 @@ app.form = (function (thisModule) {
     // from here the inputs are correctly written
 
     if (app.photos.getPhotosUriOnFileSystem().length === 0) {
-      $.jAlert({
+      app.dialogs.alert({
         title: 'Erro nas fotos!',
-        theme: 'red',
         content: 'Adicione pelo menos uma foto do veículo em causa'
       })
       return false
     }
 
     return true
+  }
+
+  // the personal data is in Perfil, which the user may not have visited yet
+  const goToProfileButton = {
+    text: 'Ir para Perfil',
+    onClick: function () {
+      document.getElementById('review_modal').dismiss()
+      app.tabs.select('profile')
+    }
+  }
+
+  // lists the mandatory fields left empty, those of Perfil apart, with a button to go there
+  function showMissingFields ({ form, profile }) {
+    const list = (fields) => fields.map(field => '- ' + field).join('<br>')
+    let content = list(form)
+    if (profile.length) {
+      content += (form.length ? '<br><br>' : '') + '<b>Em Perfil:</b><br>' + list(profile)
+    }
+    app.dialogs.alert({
+      title: form.length + profile.length === 1 ? 'Falta preencher um campo' : 'Faltam preencher alguns campos',
+      content,
+      buttons: profile.length ? [{ text: 'OK', role: 'cancel' }, goToProfileButton] : undefined
+    })
   }
 
   /* ************** GENERAL FORM HANDLERS ******************* */
@@ -239,27 +241,21 @@ app.form = (function (thisModule) {
     // gets the number of the element, by obtaining the last character of the id
     const num = parseInt(id[id.length - 1])
 
+    // once it has a photo, the button covers it and shows it in full screen
+    if (this.closest('.img-container').classList.contains('has-photo')) {
+      app.photoViewer.open(num)
+      return
+    }
+
     const callback = function (imgNmbr) {
       console.log(`Photo ${imgNmbr} added`)
     }
 
-    $.jAlert({
-      theme: 'dark_blue',
-      class: 'ja_300px',
-      content: '<b>Método de obtenção da foto:</b>',
-      btns: [
-        {
-          text: '<i class="fa-solid fa-camera" aria-hidden="true"></i>',
-          theme: 'green',
-          class: 'ja_btn ja_btn_green ja_button_with_icon',
-          onClick: function () { app.photos.getPhoto(num, 'camera', callback) }
-        },
-        {
-          text: '<i class="fa-solid fa-folder" aria-hidden="true"></i>',
-          theme: 'green',
-          class: 'ja_btn ja_btn_green ja_button_with_icon',
-          onClick: function () { app.photos.getPhoto(num, 'library', callback) }
-        }
+    app.dialogs.choose({
+      title: `Foto ${num}`,
+      options: [
+        { text: 'Tirar foto', onClick: () => { app.photos.getPhoto(num, 'camera', callback) } },
+        { text: 'Escolher da galeria', onClick: () => { app.photos.getPhoto(num, 'library', callback) } }
       ]
     })
   })
@@ -274,26 +270,21 @@ app.form = (function (thisModule) {
     const imgId = 'myImg_' + num.toString()
     const imgElem = document.getElementById(imgId)
     imgElem.src = ''
-    imgElem.style.display = 'none'
+    imgElem.parentNode.classList.remove('has-photo')
+    $('#addImg_' + num).attr('aria-label', `Adicionar foto ${num}`)
 
     app.photos.removeImage(num)
-
-    $(this).hide()
-    $('#addImg_' + num).html('<i class="fa-solid fa-plus"></i>')
 
     updateImgContainers()
   })
 
   function displayImage (imgUri, imgNmbr) {
-    // show button to edit/add photo and button to remove photo
-    $('#addImg_' + imgNmbr.toString()).html('<i class="fa-solid fa-pen-to-square"></i>')
-    $('#remImg_' + imgNmbr.toString()).show()
-
     const imgId = 'myImg_' + imgNmbr.toString()
     const imgElem = document.getElementById(imgId)
-    // show image
+    // shows the image, with the button to remove it, the button to add a photo now replaces it
     imgElem.src = imgUri
-    imgElem.style.display = 'block'
+    imgElem.parentNode.classList.add('has-photo')
+    $('#addImg_' + imgNmbr).attr('aria-label', `Ver foto ${imgNmbr}`)
     // show also parent div
     const parentNode = imgElem.parentNode
     parentNode.style.display = 'block'
@@ -325,7 +316,7 @@ app.form = (function (thisModule) {
 
   /* ********************************************************************** */
   /* *********************** VEHICLE PLATE ******************************** */
-  $('#free_plate').on('change', function () {
+  $('#free_plate').on('ionChange', function () {
     if (this.checked) {
       setAnyPlateFormat()
     } else {
@@ -333,6 +324,11 @@ app.form = (function (thisModule) {
     }
     app.fieldStates.refresh()
   })
+
+  function isFreePlate () {
+    const toggle = document.getElementById('free_plate')
+    return Boolean(toggle && toggle.checked)
+  }
 
   // matrícula estrangeira, matrículas da GNR, etc.
   function setAnyPlateFormat () {
@@ -471,91 +467,25 @@ app.form = (function (thisModule) {
   }())
 
   /* ********************************************************************** */
-  /* ********************* DATE OF OCCURRENCE ***************************** */
-  $.datepicker.setDefaults({
-    dateFormat: 'dd-mm-yy',
-    dayNamesMin: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
-    monthNamesShort: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
-    monthNames: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-  })
-  $('#date').datepicker()
-
-  /* ********************************************************************** */
   /* ********************* LOCAL OF OCCURRENCE **************************** */
   $('#locality, #municipality').on('focusout', function () {
     app.localization.getAuthoritiesFromAddress()
   })
 
-  /* Pull to Refresh function */
+  /* Pull to refresh: pulling down from the top of the form updates its date, time and place */
   function initPullToRefresh () {
-    const pStart = { x: 0, y: 0 }
-    const pStop = { x: 0, y: 0 }
-
-    function swipeStart (e) {
-      if (typeof e.targetTouches !== 'undefined') {
-        const touch = e.targetTouches[0]
-        pStart.x = touch.screenX
-        pStart.y = touch.screenY
-      } else {
-        pStart.x = e.screenX
-        pStart.y = e.screenY
-      }
-    }
-
-    function swipeEnd (e) {
-      if (typeof e.changedTouches !== 'undefined') {
-        const touch = e.changedTouches[0]
-        pStop.x = touch.screenX
-        pStop.y = touch.screenY
-      } else {
-        pStop.x = e.screenX
-        pStop.y = e.screenY
-      }
-
-      swipeCheck()
-    }
-
-    function swipeCheck () {
-      const changeY = pStart.y - pStop.y
-      const changeX = pStart.x - pStop.x
-      if (isPullDown(changeY, changeX)) {
-        // user has pulled to refresh
-        app.functions.updateDateAndTime()
-        app.localization.getGeolocation()
-      }
-    }
-
-    function isPullDown (dY, dX) {
-      // methods of checking slope, length, direction of line created by swipe action
-      return (
-        dY < 0 &&
-        ((Math.abs(dX) <= 100 && Math.abs(dY) >= 300) ||
-          (Math.abs(dX) / Math.abs(dY) <= 0.3 && dY >= 60))
-      )
-    }
-
-    document.addEventListener(
-      'touchstart',
-      function (e) {
-        swipeStart(e)
-      },
-      false
-    )
-    document.addEventListener(
-      'touchend',
-      function (e) {
-        swipeEnd(e)
-      },
-      false
-    )
+    $('#form_refresher').on('ionRefresh', function (event) {
+      app.localization.useCurrentDateAndPosition()
+      event.target.complete()
+    })
   }
 
   /* spinner */
   function startSpinner () {
-    $('#getCurrentAddresBtn').prop('disabled', true).find('i').addClass('fa-spin')
+    $('#getCurrentAddresBtn').prop('disabled', true).addClass('spinning')
   }
   function stopSpinner () {
-    $('#getCurrentAddresBtn').prop('disabled', false).find('i').removeClass('fa-spin')
+    $('#getCurrentAddresBtn').prop('disabled', false).removeClass('spinning')
   }
 
   thisModule.init = init
@@ -578,6 +508,7 @@ app.form = (function (thisModule) {
   thisModule.setPortuguesePlateInput = setPortuguesePlateInput
   thisModule.isArrayAValidPlate = isArrayAValidPlate
   thisModule.isCarPlateOK = isCarPlateOK
+  thisModule.isFreePlate = isFreePlate
   /* ======================================== */
   thisModule.startSpinner = startSpinner
   thisModule.stopSpinner = stopSpinner

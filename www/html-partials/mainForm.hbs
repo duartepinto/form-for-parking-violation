@@ -1,156 +1,169 @@
-<div id="main_form" class="section">
-  <h3>Imagens</h3>
-  <div id="image_selector">
-    <div class="row">
-      <div class="mb-3 img-container col-md">
-        <div class="mb-3 col-12">
-          <button aria-label="Adicionar Foto 1" type="button" class="btn btn-primary" id="addImg_1"><i class="fa-solid fa-plus"></i></button>
-          <button aria-label="Remover Foto 1" type="button" class="btn btn-primary" id="remImg_1"><i class="fa-solid fa-minus"></i></button>
-        </div>
+<ion-tab tab="report">
+  <ion-header>
+    <ion-toolbar>
+      <ion-title>Nova denúncia</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-content id="main_form" color="light">
+    <!-- pulling down from the top of the form updates its date, time and place, see js/form.js -->
+    <ion-refresher slot="fixed" id="form_refresher">
+      <ion-refresher-content></ion-refresher-content>
+    </ion-refresher>
+    <ion-header collapse="condense">
+      <ion-toolbar color="light">
+        <ion-title size="large">Nova denúncia</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <h2 class="section-title">Fotos</h2>
+    <div id="image_selector" class="photo-strip">
+      <div class="img-container">
         <!-- [html-validate-disable-next attribute-allowed-values] -->
-        <img alt="Imagem 1" id="myImg_1" src="" class="col-12">
+        <img alt="Foto 1" id="myImg_1" src="">
+        <button aria-label="Adicionar foto 1" type="button" class="photo-add" id="addImg_1"><ion-icon ios="camera-outline" md="camera" aria-hidden="true"></ion-icon><span>Adicionar</span></button>
+        <button aria-label="Remover foto 1" type="button" class="photo-remove" id="remImg_1"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
       </div>
-      <div class="mb-3 img-container col-md">
-        <div class="mb-3 col-12">
-          <button aria-label="Adicionar Foto 2" type="button" class="btn btn-primary" id="addImg_2"><i class="fa-solid fa-plus"></i></button>
-          <button aria-label="Remover Foto 2" type="button" class="btn btn-primary" id="remImg_2"><i class="fa-solid fa-minus"></i></button>
-        </div>
+      <div class="img-container">
         <!-- [html-validate-disable-next attribute-allowed-values] -->
-        <img alt="Imagem 2" id="myImg_2" src="" class="col-12">
+        <img alt="Foto 2" id="myImg_2" src="">
+        <button aria-label="Adicionar foto 2" type="button" class="photo-add" id="addImg_2"><ion-icon ios="camera-outline" md="camera" aria-hidden="true"></ion-icon><span>Adicionar</span></button>
+        <button aria-label="Remover foto 2" type="button" class="photo-remove" id="remImg_2"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
       </div>
-      <div class="mb-3 img-container col-md">
-        <div class="mb-3 col-12">
-          <button aria-label="Adicionar Foto 3" type="button" class="btn btn-primary" id="addImg_3"><i class="fa-solid fa-plus"></i></button>
-          <button aria-label="Remover Foto 3" type="button" class="btn btn-primary" id="remImg_3"><i class="fa-solid fa-minus"></i></button>
-        </div>
+      <div class="img-container">
         <!-- [html-validate-disable-next attribute-allowed-values] -->
-        <img alt="Imagem 3" id="myImg_3" src="" class="col-12">
+        <img alt="Foto 3" id="myImg_3" src="">
+        <button aria-label="Adicionar foto 3" type="button" class="photo-add" id="addImg_3"><ion-icon ios="camera-outline" md="camera" aria-hidden="true"></ion-icon><span>Adicionar</span></button>
+        <button aria-label="Remover foto 3" type="button" class="photo-remove" id="remImg_3"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
       </div>
-      <div class="mb-3 img-container col-md">
-        <div class="mb-3 col-12">
-          <button aria-label="Adicionar Foto 4" type="button" class="btn btn-primary" id="addImg_4"><i class="fa-solid fa-plus"></i></button>
-          <button aria-label="Remover Foto 4" type="button" class="btn btn-primary" id="remImg_4"><i class="fa-solid fa-minus"></i></button>
-        </div>
+      <div class="img-container">
         <!-- [html-validate-disable-next attribute-allowed-values] -->
-        <img alt="Imagem 4" id="myImg_4" src="" class="col-12">
-      </div>
-    </div>
-  </div>
-
-  <hr>
-
-  <h3>Dados do veículo</h3>
-  <div class="row">
-
-    <div id="plateDiv" class="mb-3 col-sm">
-      <label class="form-label" for="plate">Matrícula</label>
-      <div>Formato Livre <input type="checkbox" id="free_plate"></div>
-      <input class="form-control mandatory" maxlength="8"
-             id="plate" name="Matrícula do veículo" type="text" required>
-      <div class="d-none small text-body-secondary mt-2" id="vehicle_choices">
-        <div class="mb-1">Detetadas nas fotos:</div>
-        <div id="vehicle_choices_list"></div>
+        <img alt="Foto 4" id="myImg_4" src="">
+        <button aria-label="Adicionar foto 4" type="button" class="photo-add" id="addImg_4"><ion-icon ios="camera-outline" md="camera" aria-hidden="true"></ion-icon><span>Adicionar</span></button>
+        <button aria-label="Remover foto 4" type="button" class="photo-remove" id="remImg_4"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
       </div>
     </div>
 
-    <div class="col-sm d-flex align-items-end">
-      <div class="mb-3 w-100">
-        <label class="form-label" for="carmake">Marca</label>
-        <input class="form-control" id="carmake"
-               name="Marca do veículo" placeholder="Ex: Opel" type="text">
+    <h2 class="section-title" id="vehicle_title">Veículo</h2>
+    <ion-list inset>
+      <ion-item id="plateDiv">
+        <div class="field">
+          <label for="plate">Matrícula</label>
+          <input class="field-input mandatory" maxlength="8" autocomplete="off" autocapitalize="characters"
+                 id="plate" name="Matrícula do veículo" type="text" required>
+          <div class="d-none field-help" id="vehicle_choices">
+            <div class="mb-1">Detetadas nas fotos:</div>
+            <div id="vehicle_choices_list"></div>
+          </div>
+        </div>
+      </ion-item>
+      <ion-item id="free_plate_item">
+        <ion-toggle id="free_plate" justify="space-between">Formato livre (estrangeira, antiga…)</ion-toggle>
+      </ion-item>
+      <ion-item>
+        <div class="field">
+          <label for="carmake">Marca</label>
+          <input class="field-input" id="carmake" name="Marca do veículo" placeholder="Ex: Opel" type="text">
+        </div>
+      </ion-item>
+      <ion-item>
+        <div class="field">
+          <label for="carmodel">Modelo</label>
+          <input class="field-input" id="carmodel" name="Modelo do veículo" placeholder="Ex: Corsa" type="text">
+        </div>
+      </ion-item>
+    </ion-list>
+
+    <div class="section-title-row">
+      <h2 class="section-title">Quando e onde</h2>
+      <div class="section-actions">
+        <!-- brings back the notice below, once closed, see js/photoData.js -->
+        <ion-button fill="clear" size="small" class="d-none" id="photo_data_show">
+          <ion-icon slot="start" ios="images-outline" md="images" aria-hidden="true"></ion-icon>
+          Da foto
+        </ion-button>
+        <ion-button fill="clear" size="small" id="getCurrentAddresBtn">
+          <ion-icon slot="start" ios="navigate-outline" md="navigate" aria-hidden="true"></ion-icon>
+          Posição atual
+        </ion-button>
       </div>
     </div>
 
-    <div class="col-sm d-flex align-items-end">
-      <div class="mb-3 w-100">
-        <label class="form-label" for="carmodel">Modelo</label>
-        <input class="form-control" id="carmodel"
-               name="Modelo do veículo" placeholder="Ex: Corsa" type="text">
+    <div class="d-none notice" id="photo_data_notice" role="status">
+      <ion-icon ios="images-outline" md="images" aria-hidden="true"></ion-icon>
+      <div class="notice-body">
+        <span id="photo_data_text"></span>
+        <button type="button" class="link-button" id="photo_data_button">Usar data e local da foto</button>
       </div>
-    </div>
-  </div>
-
-  <hr>
-
-  <h3>Data e local</h3>
-
-  <div class="row">
-    <div class="col-md">
-      <button aria-label="Atualizar Data e Local" type="button" class="btn btn-primary ms-2 mb-3" id="getCurrentAddresBtn"><i class="fa-solid fa-arrows-rotate"></i></button>
+      <button type="button" class="icon-button" id="photo_data_close" aria-label="Fechar"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
     </div>
 
-    <div class="col-12 d-none small text-body-secondary mb-2" id="photo_data_notice" role="status">
-      <i class="fa-solid fa-image me-1" aria-hidden="true"></i>
-      <span id="photo_data_text"></span>
-      <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="photo_data_button">Usar data e local da foto</button>
-      <button type="button" class="btn btn-link btn-sm p-0 ms-2 align-baseline text-body-secondary" id="photo_data_close" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
-    </div>
+    <ion-list inset>
+      <ion-item>
+        <div class="field-row">
+          <div class="field">
+            <label for="date">Data</label>
+            <input class="field-input mandatory" type="date" id="date" name="Data" required>
+          </div>
+          <div class="field">
+            <label for="time">Hora</label>
+            <input class="field-input mandatory" id="time" name="Hora" type="time">
+          </div>
+        </div>
+      </ion-item>
+      <ion-item>
+        <div class="field-row">
+          <div class="field field-grow">
+            <label for="street">Rua</label>
+            <input class="field-input mandatory" id="street" name="Local da ocorrência" placeholder="Ex: Rua 1.º de Maio" type="text" required>
+          </div>
+          <div class="field field-small">
+            <label for="street_number">N.º</label>
+            <input class="field-input" id="street_number" name="Número postal do Local da Ocorrência" type="text" inputmode="numeric">
+          </div>
+        </div>
+      </ion-item>
+      <ion-item>
+        <div class="field">
+          <label for="locality">Localidade ou freguesia</label>
+          <input class="field-input mandatory" id="locality" name="Localidade" placeholder="Ex: Paço de Arcos" type="text" required>
+        </div>
+      </ion-item>
+      <ion-item>
+        <div class="field">
+          <label for="municipality">Município</label>
+          <input class="field-input mandatory" id="municipality" name="Município" placeholder="Ex: Oeiras" type="text" required>
+        </div>
+      </ion-item>
+    </ion-list>
 
-    <div class="mb-3 col-md-3">
-      <label class="form-label" for="date">Data</label>
-      <input class="form-control mandatory" type="text" id="date" name="Data" required>
-    </div>
+    <h2 class="section-title">Infração</h2>
+    <ion-list inset>
+      <ion-item>
+        <div class="field">
+          <label for="penalties">Tipo de infração</label>
+          <select class="field-input" id="penalties" name="Tipo de Ocorrência" multiple size="1" aria-describedby="penalties_summary">
+          </select>
+          <div class="field-help" id="penalties_summary">Nenhuma selecionada</div>
+        </div>
+      </ion-item>
+      <ion-item class="citizenDiv">
+        <div class="field">
+          <label for="authority">Autoridade</label>
+          <select class="field-input mandatory" id="authority" name="Autoridade" aria-describedby="authority_help">
+          </select>
+          <div class="field-help" id="authority_help">Atualizada de acordo com o município</div>
+        </div>
+      </ion-item>
+    </ion-list>
+  </ion-content>
 
-    <div class="mb-3 col-md-3">
-      <label class="form-label" for="time">Hora</label>
-      <input class="form-control mandatory" id="time" name="Hora" type="time">
-    </div>
-
-    <div class="mb-3 col-md-6">
-      <label class="form-label" for="locality">Localidade/Freguesia</label>
-      <input size="35" class="form-control mandatory"
-             id="locality" name="Localidade" placeholder="Ex: Paço de Arcos" type="text" required>
-    </div>
-
-    <div class="mb-3 col-md-6">
-      <label class="form-label" for="municipality">Município</label>
-      <input size="35" class="form-control mandatory"
-             id="municipality" name="Município" placeholder="Ex: Oeiras" type="text" required>
-    </div>
-
-    <div class="col-md-3 d-flex align-items-end">
-      <div class="mb-3 w-100">
-        <label class="form-label" for="street">Local (rua, avenida, travessa, etc.)</label>
-        <input size="35" class="form-control mandatory"
-               id="street" name="Local da ocorrência" placeholder="Ex: Rua 1º de Maio" type="text" required>
-      </div>
-    </div>
-
-    <div class="col-md-3 d-flex align-items-end">
-      <div class="mb-3 w-100">
-        <label class="form-label" for="street_number">Junto ao Número</label>
-        <input size="4" class="form-control"
-               id="street_number" name="Número postal do Local da Ocorrência" type="text">
-      </div>
-    </div>
-   </div>
-
-   <hr>
-
-   <h3>Base legal</h3>
-
-   <div class="row">
-      <div class="mb-3 col-sm">
-        <label class="form-label" for="penalties">Tipo de Ocorrência</label>
-        <select class="form-select" id="penalties" name="Tipo de Ocorrência" multiple size="1" aria-describedby="penalties_summary">
-        </select>
-        <div class="form-text" id="penalties_summary">Nenhuma selecionada</div>
-      </div>
-    </div>
-
-    <hr class="citizenDiv">
-
-    <h3 class="citizenDiv">Autoridade</h3>
-
-    <div class="row citizenDiv">
-      <div class="mb-3 col-sm">
-        <p>Esta lista é atualizada em função do Município da ocorrência</p>
-        <select class="form-select mandatory"
-                id="authority" name="Autoridade">
-        </select>
-      </div>
-  </div>
-
-  <hr>
-  <button aria-label="Gerar mensagem a enviar" type="button" class="btn btn-success" id="generate_message">Gerar texto</button>
-</div>
+  <ion-footer>
+    <ion-toolbar>
+      <ion-button expand="block" class="footer-button" id="generate_message">
+        <ion-icon slot="start" ios="send-outline" md="send" aria-hidden="true"></ion-icon>
+        Rever e enviar
+      </ion-button>
+    </ion-toolbar>
+  </ion-footer>
+</ion-tab>

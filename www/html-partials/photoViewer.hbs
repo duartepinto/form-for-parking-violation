@@ -1,0 +1,19 @@
+<!-- full screen view of the photos of the report, opened by tapping a photo, see js/photoViewer.js -->
+<ion-modal id="photo_viewer" class="photo-viewer">
+  <ion-header>
+    <ion-toolbar>
+      <ion-buttons slot="start">
+        <ion-button class="modal-close">Fechar</ion-button>
+      </ion-buttons>
+      <ion-title id="photo_viewer_title">Foto</ion-title>
+      <ion-buttons slot="end">
+        <ion-button id="photo_viewer_remove" aria-label="Remover foto">
+          <ion-icon slot="icon-only" ios="trash-outline" md="trash" aria-hidden="true"></ion-icon>
+        </ion-button>
+      </ion-buttons>
+    </ion-toolbar>
+  </ion-header>
+  <ion-content scroll-y="false">
+    <div id="photo_viewer_slides" class="viewer-slides"></div>
+  </ion-content>
+</ion-modal>
