@@ -5,12 +5,39 @@
 :root {
   --ion-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 
-  --ion-color-primary: #0057c8;
-  --ion-color-primary-rgb: 0, 87, 200;
+  /* the colors of the icon: navy of the ground, amber of the background, red of the sign */
+
+  /* links, toggles, selected tab: navy, readable on white, unlike amber */
+  --ion-color-primary: #263a5c;
+  --ion-color-primary-rgb: 38, 58, 92;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #004db0;
-  --ion-color-primary-tint: #1a68ce;
+  --ion-color-primary-shade: #213351;
+  --ion-color-primary-tint: #3c4e6c;
+
+  /* the main action of a page, with navy text, like a road sign */
+  --ion-color-secondary: #f5b731;
+  --ion-color-secondary-rgb: 245, 183, 49;
+  --ion-color-secondary-contrast: #1d2940;
+  --ion-color-secondary-contrast-rgb: 29, 41, 64;
+  --ion-color-secondary-shade: #d8a12b;
+  --ion-color-secondary-tint: #f6be46;
+
+  /* the background of the pages: a cool grey, slightly navy, so that the white lists and cards stand out */
+  --ion-color-light: #e9ebef;
+  --ion-color-light-rgb: 233, 235, 239;
+  --ion-color-light-contrast: #1d2940;
+  --ion-color-light-contrast-rgb: 29, 41, 64;
+  --ion-color-light-shade: #cdcfd2;
+  --ion-color-light-tint: #ebedf1;
+
+  /* delete, errors */
+  --ion-color-danger: #d42a3a;
+  --ion-color-danger-rgb: 212, 42, 58;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #bb2533;
+  --ion-color-danger-tint: #d83f4e;
 
   --field-label-color: #5c5c61;
 }
@@ -30,6 +57,18 @@ body {
   line-height: normal;
   /* on iOS the header is transparent above the large title, the pages have this color */
   background: var(--ion-color-light);
+}
+
+/* on Android, the selected tab has an amber pill behind its icon, as in Material 3 */
+.md ion-tab-button ion-icon {
+  margin: -4px 0 2px; /* the pill reaches up, and leaves room for the label */
+  padding: 4px 20px;
+  border-radius: 16px;
+  transition: background-color 0.2s;
+}
+
+.md ion-tab-button.tab-selected ion-icon {
+  background: rgba(var(--ion-color-secondary-rgb), 0.45);
 }
 
 /* ---------------------------------------------------
@@ -170,7 +209,7 @@ select.field-input[multiple] {
 }
 
 .field-input.is-invalid {
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3ccircle cx='8' cy='8' r='7' fill='%23c62828'/%3e%3cpath stroke='white' stroke-linecap='round' stroke-width='1.6' d='M8 4.5v4.2M8 11.2v.1'/%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3ccircle cx='8' cy='8' r='7' fill='%23d42a3a'/%3e%3cpath stroke='white' stroke-linecap='round' stroke-width='1.6' d='M8 4.5v4.2M8 11.2v.1'/%3e%3c/svg%3e");
 }
 
 /* iOS centers the value of date and time inputs */
@@ -186,7 +225,7 @@ select.field-input[multiple] {
 }
 
 .field:has(.is-invalid) label {
-  color: #c62828;
+  color: var(--ion-color-danger);
 }
 
 .field-input.is-warning {
@@ -332,7 +371,7 @@ input[type="number"] {
   margin: 8px 16px 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(var(--ion-color-primary-rgb), 0.08);
+  background: rgba(var(--ion-color-secondary-rgb), 0.2);
   font-size: 14px;
 }
 
