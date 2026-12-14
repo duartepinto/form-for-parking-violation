@@ -16,6 +16,7 @@ import { defineCustomElement as defineAlert } from '@ionic/core/components/ion-a
 import { defineCustomElement as defineApp } from '@ionic/core/components/ion-app.js'
 import { defineCustomElement as defineButton } from '@ionic/core/components/ion-button.js'
 import { defineCustomElement as defineButtons } from '@ionic/core/components/ion-buttons.js'
+import { defineCustomElement as defineCheckbox } from '@ionic/core/components/ion-checkbox.js'
 import { defineCustomElement as defineContent } from '@ionic/core/components/ion-content.js'
 import { defineCustomElement as defineFooter } from '@ionic/core/components/ion-footer.js'
 import { defineCustomElement as defineHeader } from '@ionic/core/components/ion-header.js'
@@ -89,7 +90,7 @@ addIcons({
 })
 
 ;[
-  defineAlert, defineApp, defineIcon, defineButton, defineButtons, defineContent, defineFooter, defineHeader, defineItem, defineLabel,
+  defineAlert, defineApp, defineIcon, defineButton, defineButtons, defineCheckbox, defineContent, defineFooter, defineHeader, defineItem, defineLabel,
   defineList, defineListHeader, defineModal, defineActionSheet, defineRefresher, defineRefresherContent, defineSpinner, defineTab, defineTabBar, defineTabButton,
   defineTabs, defineTitle, defineToast, defineToggle, defineToolbar
 ].forEach(define => define())

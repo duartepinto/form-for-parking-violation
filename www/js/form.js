@@ -122,13 +122,8 @@ app.form = (function (thisModule) {
     // loops through mandatory fields
     $('.mandatory').each(function () {
       const val = $(this).val()
-      if (
-        val == null ||
-        val === undefined ||
-        val === '' ||
-        (val).length === 0 ||
-        (val).replace(/^\s+|\s+$/g, '').length === 0
-      ) {
+      // a multiple select, ex: the penalties, has an array
+      if (String(Array.isArray(val) ? val.join() : val ?? '').trim() === '') {
         console.log('Error on #' + $(this).attr('id'))
         missing[$(this).closest('#personal_data').length ? 'profile' : 'form'].push($(this).attr('name'))
       }
@@ -322,7 +317,7 @@ app.form = (function (thisModule) {
     } else {
       setPortuguesePlateInput()
     }
-    app.fieldStates.refresh()
+    $('#plate').trigger('input') // the plate is checked in its new format
   })
 
   function isFreePlate () {
@@ -333,12 +328,14 @@ app.form = (function (thisModule) {
   // matrícula estrangeira, matrículas da GNR, etc.
   function setAnyPlateFormat () {
     $('#plate').off('input', plateOnInput)
+    $('#plate').on('input', freePlateOnInput)
     $('#plate').attr('placeholder', '')
     $('#plate').removeClass('mandatory')
     $('#plate').attr('maxlength', '')
   }
 
   function setPortuguesePlateInput () {
+    $('#plate').off('input', freePlateOnInput)
     $('#plate').on('input', plateOnInput)
     $('#plate').attr('placeholder', 'XX\u2013XX\u2013XX')
     $('#plate').addClass('mandatory')
@@ -363,6 +360,10 @@ app.form = (function (thisModule) {
   }
 
   // detects if the car plate is correctly filled in
+  function freePlateOnInput () {
+    app.vehicles.plateChanged(this.value.trim() || null, true)
+  }
+
   function isCarPlateOK () {
     const plateArray = $('#plate').val().split(/[-–—]/)
     return isArrayAValidPlate(plateArray)
@@ -470,6 +471,10 @@ app.form = (function (thisModule) {
   /* ********************* LOCAL OF OCCURRENCE **************************** */
   $('#locality, #municipality').on('focusout', function () {
     app.localization.getAuthoritiesFromAddress()
+  })
+
+  $('#street, #street_number, #locality, #municipality').on('focusout', function () {
+    app.localization.geocodeTypedAddress()
   })
 
   /* Pull to refresh: pulling down from the top of the form updates its date, time and place */

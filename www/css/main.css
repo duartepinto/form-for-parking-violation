@@ -31,6 +31,14 @@
   --ion-color-light-shade: #cdcfd2;
   --ion-color-light-tint: #ebedf1;
 
+  /* filled in fields */
+  --ion-color-success: #1e8a4c;
+  --ion-color-success-rgb: 30, 138, 76;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #1a7943;
+  --ion-color-success-tint: #35965e;
+
   /* delete, errors */
   --ion-color-danger: #d42a3a;
   --ion-color-danger-rgb: 212, 42, 58;
@@ -91,6 +99,30 @@ body {
   color: var(--ion-color-primary);
 }
 
+/* how many mandatory fields are left in the section, see js/fieldStates.js */
+.section-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: none;
+  color: var(--field-label-color);
+}
+
+.section-status.done {
+  color: var(--ion-color-success);
+}
+
+.section-status.missing {
+  color: var(--ion-color-danger);
+}
+
+.section-status ion-icon {
+  font-size: 14px;
+}
+
 .section-title-row {
   display: flex;
   flex-wrap: wrap;
@@ -141,7 +173,8 @@ ion-list[inset] {
   padding: 8px 0;
 }
 
-.field label {
+.field label,
+.field-label {
   margin: 0;
   font-size: 13px;
   color: var(--field-label-color);
@@ -190,11 +223,12 @@ select.field-input:not([multiple]) {
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%238e8e93' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m4 6 4 4 4-4'/%3e%3c/svg%3e");
 }
 
-select.field-input[multiple] {
-  overflow: hidden;
+.field-input::placeholder {
+  color: #a3a3a8;
 }
 
-.field-input::placeholder {
+/* a select's placeholder, ex: the authority before the place is known */
+select.field-input:has(option[value=""]:checked) {
   color: #a3a3a8;
 }
 
@@ -203,13 +237,39 @@ select.field-input[multiple] {
   color: var(--field-label-color);
 }
 
-/* field states, see js/fieldStates.js */
-.field-input.is-valid {
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23198754' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m3 8.5 3 3 7-7'/%3e%3c/svg%3e");
+/* field states, see js/fieldStates.js: after the label, an asterisk on a mandatory field, and a check once filled
+   in, or a warning icon when it could not be confirmed. A field missing or wrong has its label in red */
+.field > label,
+.field > .field-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.field-input.is-invalid {
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3ccircle cx='8' cy='8' r='7' fill='%23d42a3a'/%3e%3cpath stroke='white' stroke-linecap='round' stroke-width='1.6' d='M8 4.5v4.2M8 11.2v.1'/%3e%3c/svg%3e");
+/* not on the date and time, which cannot be left empty */
+.field:has(> .mandatory:not([type="date"]):not([type="time"])) > label::before,
+.field:has(> .mandatory) > .field-label::before {
+  content: '*';
+  order: 1;
+}
+
+.field:has(> .is-valid) > label::after,
+.field:has(> .is-valid) > .field-label::after,
+.field:has(> .is-warning) > label::after {
+  content: '';
+  order: 2;
+  width: 13px;
+  height: 13px;
+  background: no-repeat center / contain;
+}
+
+.field:has(> .is-valid) > label::after,
+.field:has(> .is-valid) > .field-label::after {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%231e8a4c' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2' d='m3 8.5 3 3 7-7'/%3e%3c/svg%3e");
+}
+
+.field:has(> .is-warning) > label::after {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23cc9a06'%3e%3cpath d='M8.98 1.56a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2'/%3e%3c/svg%3e");
 }
 
 /* iOS centers the value of date and time inputs */
@@ -224,16 +284,60 @@ select.field-input[multiple] {
   background-image: none !important;
 }
 
-.field:has(.is-invalid) label {
+.field:has(> .is-invalid) > label,
+.field:has(> .is-invalid) > .field-label,
+.error-feedback {
   color: var(--ion-color-danger);
 }
 
-.field-input.is-warning {
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23cc9a06'%3e%3cpath d='M8.98 1.56a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2'/%3e%3c/svg%3e");
+.warning-feedback {
+  color: #7a5900;
 }
 
-.warning-feedback {
-  color: #8a6500;
+/* the types of infraction chosen, see js/penalties.js */
+.field-placeholder {
+  min-height: 28px;
+  padding: 2px 0;
+  color: #a3a3a8;
+  font-size: 17px;
+}
+
+.md .field-placeholder {
+  font-size: 16px;
+}
+
+.penalty-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 0 2px;
+}
+
+.penalty-chips:empty {
+  display: none;
+}
+
+.penalty-chip {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #eceef2;
+  color: var(--ion-color-primary);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.picker-hint {
+  margin: 16px 20px 0;
+  font-size: 14px;
+  color: var(--field-label-color);
+}
+
+#penalties_picker ion-checkbox {
+  --size: 22px;
+}
+
+#penalties_picker ion-checkbox::part(label) {
+  white-space: normal;
 }
 
 /* while the address is being fetched, see js/localization.js */

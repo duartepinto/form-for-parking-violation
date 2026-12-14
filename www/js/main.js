@@ -29,6 +29,7 @@ app.main = (function (thisModule) {
     },
     geoApi: {
       nominatimReverse: 'https://nominatim.openstreetmap.org/reverse',
+      nominatimSearch: 'https://nominatim.openstreetmap.org/search',
       ptApi: 'https://geoapi.pt'
     }
   }
@@ -43,7 +44,6 @@ app.main = (function (thisModule) {
     console.log('onDeviceReady() started')
     console.success = (message) => { console.log('%c ' + message, 'color: green; font-weight:bold') }
 
-    document.addEventListener('online', onOnline, false)
     document.addEventListener('resume', onResume, false)
 
     cordova.plugins.IsDebug.getIsDebug(function (isDebug) {
@@ -104,8 +104,8 @@ app.main = (function (thisModule) {
     // shows which fields were already filled in, ex: personal data from storage
     app.fieldStates.refresh()
 
-    // this is used to get address on form, and for maps section
-    app.localization.loadMapsApi()
+    // the place is not filled in from the current position: the user chooses it, with "Posição atual", the place of
+    // a photo or by typing it, see js/localization.js
 
     if (DEBUG) {
       app.functions.setDebugValues()
@@ -118,10 +118,6 @@ app.main = (function (thisModule) {
 
   // ##############################################################################################################
   // ##############################################################################################################
-
-  function onOnline () {
-    app.localization.loadMapsApi()
-  }
 
   function onResume (res) {
     const result = res.pendingResult

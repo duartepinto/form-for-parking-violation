@@ -144,6 +144,7 @@ app.personalInfo = (function (thisModule) {
     } else {
       console.error('Wrong type of user ' + typeOfUser)
     }
+    app.fieldStates.refresh() // the mandatory fields of each section change
   })
 
   const validateEmail = (email) => {

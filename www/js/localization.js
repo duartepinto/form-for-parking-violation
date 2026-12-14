@@ -6,15 +6,6 @@
 app.localization = (function (thisModule) {
   let Latitude, Longitude
 
-  function loadMapsApi () {
-    if (!navigator.onLine) {
-      console.error('Device Navigator not online')
-    } else {
-      console.log('Device Navigator is online')
-      getGeolocation()
-    }
-  }
-
   // "Posição atual" button, and pulling down the form
   function useCurrentDateAndPosition () {
     app.functions.updateDateAndTime()
@@ -59,6 +50,44 @@ app.localization = (function (thisModule) {
     app.form.startSpinner()
     GPSLoadingOnFields(true)
     setCoordinates({ coords: { latitude, longitude } })
+  }
+
+  // an address typed by the user has no coordinates, needed for the map of complaints: they are looked up from it,
+  // leaving the fields as typed. Coordinates from the position or from a photo are kept
+  let geocodedAddress = null
+  function geocodeTypedAddress () {
+    const street = $('#street').val().trim()
+    const municipality = $('#municipality').val().trim()
+    const address = [$('#street_number').val().trim(), street, $('#locality').val().trim(), municipality].join('|')
+    if (Latitude != null || !street || !municipality || address === geocodedAddress || !navigator.onLine) {
+      return
+    }
+    geocodedAddress = address
+    const requestId = locationRequestId
+
+    $.ajax({
+      url: app.main.urls.geoApi.nominatimSearch,
+      data: {
+        street: [$('#street_number').val().trim(), street].filter(Boolean).join(' '),
+        city: municipality,
+        country: 'Portugal',
+        format: 'json',
+        limit: 1
+      },
+      dataType: 'json',
+      crossDomain: true
+    }).then(function (results) {
+      // a position or a photo may have been used meanwhile
+      if (requestId !== locationRequestId || Latitude != null || !results || !results.length) {
+        return
+      }
+      Latitude = Number(results[0].lat)
+      Longitude = Number(results[0].lon)
+      console.log('typed address at', Latitude, Longitude)
+    }, function (err) {
+      console.error('Could not find the typed address', err)
+      geocodedAddress = null
+    })
   }
 
   // to be used from outside of this module
@@ -281,6 +310,7 @@ app.localization = (function (thisModule) {
         $('#authority').append('<optgroup label=""></optgroup>')
       }
     })
+    $('#authority').trigger('change') // see js/fieldStates.js
   }
 
   // GPS/Google Postal Code -> Localities.postalCode -> Localities.municipality ->  Municipalities.code -> Municipalities.name -> PM_Contacts.nome
@@ -342,7 +372,7 @@ app.localization = (function (thisModule) {
   }
 
   /* === Public methods to be returned === */
-  thisModule.loadMapsApi = loadMapsApi
+  thisModule.geocodeTypedAddress = geocodeTypedAddress
   thisModule.getGeolocation = getGeolocation
   thisModule.useCurrentDateAndPosition = useCurrentDateAndPosition
   thisModule.setCoordinates = setCoordinates

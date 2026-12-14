@@ -7,9 +7,12 @@ app.vehicles = (function (thisModule) {
   const detected = []
   const lookups = {} // plate -> Promise of { make, model } or null
   const infos = {} // plate -> { make, model } or null, once looked up
-  let formPlate = null // valid plate on the form
+  let formPlate = null // valid plate on the form, or the plate in free format
+  let isFormPlateFree = false // in free format (foreign, old...): not looked up in the official database
   let plateAutoFilled = false
-  let makeModelPlate = null // plate the make and model on the form belong to
+  let makeModelPlate = null // plate the make and model on the form belong to, see plateKey
+  let isMakeModelOfficial = false // filled in from the official database, not by the user
+  let isFillingOfficial = false
   let makeModelResetTimer = null
   const MAKE_MODEL_RESET_DELAY_MS = 5000
 
@@ -56,32 +59,37 @@ app.vehicles = (function (thisModule) {
     renderChoices()
   }
 
-  // plate: valid plate on the form, or null
-  function plateChanged (plate) {
+  // plate: valid plate on the form, or null; isFree: the plate is in free format, as typed
+  function plateChanged (plate, isFree = false) {
     plateAutoFilled = false
     formPlate = plate
-    resetMakeModelIfOtherVehicle(plate)
+    isFormPlateFree = isFree
+    resetMakeModelIfOtherVehicle(plate, isFree)
     renderChoices()
     app.fieldStates.refresh()
 
-    if (plate) {
+    if (plate && !isFree) {
       lookup(plate).then(info => {
-        if (plate !== formPlate) {
+        if (plate !== formPlate || isFormPlateFree) {
           return
         }
         if (info) {
+          isFillingOfficial = true
           $('#carmake').val(info.make).trigger('input')
           $('#carmodel').val(info.model).trigger('input')
+          isFillingOfficial = false
         }
         app.fieldStates.refresh()
       })
     }
   }
 
-  // at once for another plate, or later for an incomplete one, so that retyping part of the plate keeps them
-  function resetMakeModelIfOtherVehicle (plate) {
+  // at once for another plate, or later for an incomplete one, so that retyping part of the plate keeps them.
+  // A plate in free format is never complete, and is not looked up: only a make and model from the official
+  // database, which belong to another vehicle, are reset, and the ones typed by the user are kept
+  function resetMakeModelIfOtherVehicle (plate, isFree) {
     clearTimeout(makeModelResetTimer)
-    if (!makeModelPlate || plate === makeModelPlate) {
+    if (!makeModelPlate || plateKey(plate) === makeModelPlate || (isFree && !isMakeModelOfficial)) {
       return
     }
     if (plate) {
@@ -89,6 +97,11 @@ app.vehicles = (function (thisModule) {
     } else {
       makeModelResetTimer = setTimeout(clearMakeModel, MAKE_MODEL_RESET_DELAY_MS)
     }
+  }
+
+  // the same plate in both formats has the same key, ex: "AA–00–BB" and "aa 00 bb" are AA00BB
+  function plateKey (plate) {
+    return (plate || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
   }
 
   function clearMakeModel () {
@@ -147,13 +160,13 @@ app.vehicles = (function (thisModule) {
   // why the plate, make or model may be wrong, or null, see app.fieldStates
   // when the plate is not in the official database only the plate warns, and the make and model must be in CAR_LIST
   function getWarning (fieldId, value) {
-    const official = formPlate && infos[formPlate]
+    const official = getOfficialInfo()
     switch (fieldId) {
       case 'plate':
         if (app.form.isFreePlate()) {
           return 'Formato livre, não confirmada no registo oficial'
         }
-        return formPlate && infos[formPlate] === null ? 'Não confirmada no registo oficial' : null
+        return formPlate && official === null ? 'Não confirmada no registo oficial' : null
       case 'carmake':
         if (official) {
           return isSameName(value, official.make) ? null : `Diferente do registo oficial: ${official.make}`
@@ -171,6 +184,19 @@ app.vehicles = (function (thisModule) {
       }
     }
     return null
+  }
+
+  // the make and model of the plate on the form in the official database: undefined if not looked up, null if not
+  // found. A plate in free format is not looked up, but may be one that was, ex: when changed to free format
+  function getOfficialInfo () {
+    if (!formPlate) {
+      return undefined
+    }
+    if (!isFormPlateFree) {
+      return infos[formPlate]
+    }
+    const plate = Object.keys(infos).find(plate => plateKey(plate) === plateKey(formPlate))
+    return plate ? infos[plate] : undefined
   }
 
   // ex: "Mercedes" -> { brand: 'Mercedes-Benz', models: [...] }
@@ -199,7 +225,8 @@ app.vehicles = (function (thisModule) {
   }
 
   $('#carmake, #carmodel').on('input change', function () {
-    makeModelPlate = $('#carmake').val() || $('#carmodel').val() ? formPlate : null
+    makeModelPlate = $('#carmake').val() || $('#carmodel').val() ? plateKey(formPlate) || null : null
+    isMakeModelOfficial = isFillingOfficial
     app.fieldStates.refresh() // the model is checked against the make
   })
 

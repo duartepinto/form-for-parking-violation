@@ -4,6 +4,7 @@
 
 app.penalties = (function (thisModule) {
   let penalties // Object with the several penalties
+  const MAX_PENALTIES = 4
 
   function init (callback) {
     app.file.getFileContent(app.file.getAppFileUrl('json/penalties.json'), 'text', function (err, res) {
@@ -16,23 +17,40 @@ app.penalties = (function (thisModule) {
       delete data.__comment
       penalties = Object.assign({}, data) // clone object
 
-      // populates select with options from penalties.json
+      // populates select with options from penalties.json, and the list to choose from
       for (const key of Object.keys(penalties)) {
         $('#penalties').append($('<option>').val(key).text(penalties[key].select))
+        $('<ion-item><ion-checkbox justify="space-between"></ion-checkbox></ion-item>')
+          .find('ion-checkbox').attr('value', key).text(penalties[key].select).end()
+          .appendTo('#penalties_picker_list')
       }
 
-      // the closed native multiple select only shows a count, so list the selected penalties below it
-      $('#penalties').on('change', updateSummary)
-      updateSummary()
+      $('#penalties_item').on('click', () => document.getElementById('penalties_picker').present())
+      $('#penalties_picker_list').on('ionChange', 'ion-checkbox', function () {
+        $(`#penalties option[value="${this.value}"]`).prop('selected', this.checked)
+        $('#penalties').trigger('change')
+      })
+      $('#penalties').on('change', render)
+      render()
 
       callback()
     })
   }
 
-  function updateSummary () {
+  // the chosen penalties, as chips on the field, and checked on the list to choose from
+  function render () {
     const selected = $('#penalties').val() || []
-    const text = selected.map(key => penalties[key].select).join('; ')
-    $('#penalties_summary').text(text || 'Nenhuma selecionada')
+    $('#penalties_chips').empty().append(selected.map(key => $('<span class="penalty-chip">').text(penalties[key].select)))
+    $('#penalties_placeholder').toggleClass('d-none', selected.length > 0)
+
+    // up to 4 penalties
+    $('#penalties_picker_list ion-checkbox').each(function () {
+      this.checked = selected.includes(this.value)
+      this.disabled = !this.checked && selected.length >= MAX_PENALTIES
+    })
+    $('#penalties_picker_hint').text(selected.length >= MAX_PENALTIES
+      ? `Escolheu ${MAX_PENALTIES}, o máximo. Para escolher outra, retire uma.`
+      : `Escolha até ${MAX_PENALTIES}.`)
   }
 
   function getPenalties () {

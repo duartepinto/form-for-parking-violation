@@ -1,0 +1,15 @@
+<!-- the types of infraction to choose from, opened from the "Tipo de infração" field, see js/penalties.js -->
+<ion-modal id="penalties_picker">
+  <ion-header>
+    <ion-toolbar>
+      <ion-title>Tipo de infração</ion-title>
+      <ion-buttons slot="end">
+        <ion-button class="modal-close" strong="true">Concluído</ion-button>
+      </ion-buttons>
+    </ion-toolbar>
+  </ion-header>
+  <ion-content color="light">
+    <p class="picker-hint" id="penalties_picker_hint">Escolha até 4.</p>
+    <ion-list inset id="penalties_picker_list"></ion-list>
+  </ion-content>
+</ion-modal>

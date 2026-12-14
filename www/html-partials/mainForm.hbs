@@ -139,18 +139,21 @@
 
     <h2 class="section-title">Infração</h2>
     <ion-list inset>
-      <ion-item>
+      <!-- opens the list to choose from; the choices are kept in the hidden select, see js/penalties.js -->
+      <ion-item button detail="true" id="penalties_item">
         <div class="field">
-          <label for="penalties">Tipo de infração</label>
-          <select class="field-input" id="penalties" name="Tipo de Ocorrência" multiple size="1" aria-describedby="penalties_summary">
+          <span class="field-label" id="penalties_label">Tipo de infração</span>
+          <div class="penalty-chips" id="penalties_chips"></div>
+          <span class="field-placeholder" id="penalties_placeholder">Escolha uma ou mais</span>
+          <select class="d-none mandatory" id="penalties" name="Tipo de Ocorrência" multiple aria-hidden="true" tabindex="-1">
           </select>
-          <div class="field-help" id="penalties_summary">Nenhuma selecionada</div>
         </div>
       </ion-item>
       <ion-item class="citizenDiv">
         <div class="field">
           <label for="authority">Autoridade</label>
           <select class="field-input mandatory" id="authority" name="Autoridade" aria-describedby="authority_help">
+            <option value="" disabled selected>Indique primeiro o local</option>
           </select>
           <div class="field-help" id="authority_help">Atualizada de acordo com o município</div>
         </div>
