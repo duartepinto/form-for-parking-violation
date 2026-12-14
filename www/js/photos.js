@@ -138,6 +138,9 @@ app.photos = (function (thisModule) {
       resizeImage(imageUri, function (resizedImgUri, err) {
         console.log('Photo resized')
         const imgToShowUri = !err ? resizedImgUri : imageUri
+        // the original is kept only for the OCR, the smaller copy is the one sent
+        photosUriOnFileSystem[imgNmbr - 1] = imgToShowUri
+        storePhotosArrays('photosUriOnFileSystem')
 
         console.log('Getting file content of Photo...')
         app.file.getFileContent(imgToShowUri, 'dataURL', (err, res) => {
@@ -220,6 +223,13 @@ app.photos = (function (thisModule) {
       mediaType: Camera.MediaType.PICTURE,
       allowEdit: false,
       correctOrientation: true // Corrects Android orientation quirks
+    }
+
+    if (app.functions.isThisAndroid()) {
+      // the original photo, untouched, so that the OCR reads small or distant plates, which compression blurs away;
+      // the photo is then resized for the form and to be sent, see resizeImage
+      // the OCR and the resizer both rotate the photo upright, as its EXIF orientation says
+      Object.assign(options, { quality: 100, targetWidth: -1, targetHeight: -1, correctOrientation: false })
     }
     return options
   }
