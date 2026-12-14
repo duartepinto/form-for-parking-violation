@@ -259,8 +259,8 @@ app.photos = (function (thisModule) {
   // pairs of letters (L) or digits (D): AA-00-00, 00-00-AA, 00-AA-00 or AA-00-AA
   const PLATE_FORMATS = ['LDD', 'DDL', 'DLD', 'LDL']
   // characters the OCR often confuses
-  const AS_DIGIT = { O: '0', Q: '0', D: '0', I: '1', L: '1', Z: '2', S: '5', G: '6', T: '7', B: '8' }
-  const AS_LETTER = { 0: 'O', 1: 'I', 2: 'Z', 5: 'S', 6: 'G', 8: 'B' }
+  const AS_DIGIT = { O: '0', Q: '0', D: '0', I: '1', L: '1', Z: '2', A: '4', S: '5', G: '6', T: '7', B: '8' }
+  const AS_LETTER = { 0: 'O', 1: 'I', 2: 'Z', 4: 'A', 5: 'S', 6: 'G', 8: 'B' }
 
   // ex: 'P AD 42 DG' or '17•BX-45' -> 'AD-42-DG' or '17-BX-45'; allows one character the OCR confused, ex: G for 6
   function findPlate (text) {
