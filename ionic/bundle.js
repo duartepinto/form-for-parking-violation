@@ -9,7 +9,7 @@ import {
   add, camera, cameraOutline, close, documentText, documentTextOutline, globeOutline, images, imagesOutline,
   informationCircleOutline, keyOutline, cloudOfflineOutline, logoGithub, map, mapOutline, navigate, navigateOutline, personCircle,
   personCircleOutline, send, sendOutline, shieldCheckmarkOutline, time, timeOutline, trash, trashOutline, bugOutline,
-  arrowUndoOutline, businessOutline, checkmarkCircle, checkmarkCircleOutline, locationOutline, notificationsOutline
+  arrowUndoOutline, businessOutline, checkmarkCircle, checkmarkCircleOutline, locationOutline, notificationsOutline, crop, cropOutline
 } from 'ionicons/icons'
 
 import { defineCustomElement as defineAlert } from '@ionic/core/components/ion-alert.js'
@@ -65,6 +65,8 @@ addIcons({
   'camera-outline': cameraOutline,
   close,
   'cloud-offline-outline': cloudOfflineOutline,
+  crop,
+  'crop-outline': cropOutline,
   'document-text': documentText,
   'document-text-outline': documentTextOutline,
   'globe-outline': globeOutline,

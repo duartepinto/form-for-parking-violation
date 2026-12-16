@@ -1,0 +1,36 @@
+<!-- crops a photo of the report from the photo as taken, opened from the photo viewer, see js/photoCropper.js -->
+<ion-modal id="photo_cropper" class="photo-cropper">
+  <ion-header>
+    <ion-toolbar>
+      <ion-buttons slot="start">
+        <ion-button class="modal-close">Cancelar</ion-button>
+      </ion-buttons>
+      <ion-title>Recortar</ion-title>
+      <ion-buttons slot="end">
+        <ion-button id="photo_cropper_done" strong="true">Concluir</ion-button>
+      </ion-buttons>
+    </ion-toolbar>
+  </ion-header>
+  <ion-content scroll-y="false">
+    <div id="photo_cropper_stage" class="cropper-stage">
+      <div class="cropper-frame">
+        <!-- [html-validate-disable-next attribute-allowed-values] -->
+        <img alt="Foto a recortar" src="">
+        <div class="crop-box">
+          <span class="crop-corner top left"></span>
+          <span class="crop-corner top right"></span>
+          <span class="crop-corner bottom left"></span>
+          <span class="crop-corner bottom right"></span>
+        </div>
+      </div>
+      <ion-spinner class="cropper-spinner"></ion-spinner>
+    </div>
+  </ion-content>
+  <ion-footer>
+    <ion-toolbar>
+      <ion-buttons slot="start">
+        <ion-button id="photo_cropper_reset">Repor</ion-button>
+      </ion-buttons>
+    </ion-toolbar>
+  </ion-footer>
+</ion-modal>

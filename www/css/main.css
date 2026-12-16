@@ -627,6 +627,115 @@ input[type="number"] {
 }
 
 /* ---------------------------------------------------
+    PHOTO CROPPER, see js/photoCropper.js
+----------------------------------------------------- */
+
+.photo-cropper ion-content {
+  --background: #000;
+}
+
+.cropper-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  /* the box is dragged by js/photoCropper.js */
+  touch-action: none;
+  user-select: none;
+}
+
+.cropper-frame {
+  position: relative;
+  flex: none;
+  visibility: hidden;
+}
+
+.cropper-stage.loaded .cropper-frame {
+  visibility: visible;
+}
+
+.cropper-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* the part left out is darkened */
+.crop-box {
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+/* the lines of thirds */
+.crop-box::before,
+.crop-box::after {
+  content: '';
+  position: absolute;
+  border: 0 solid rgba(255, 255, 255, 0.4);
+}
+
+.crop-box::before {
+  top: 0;
+  bottom: 0;
+  left: 33.333%;
+  right: 33.333%;
+  border-left-width: 1px;
+  border-right-width: 1px;
+}
+
+.crop-box::after {
+  left: 0;
+  right: 0;
+  top: 33.333%;
+  bottom: 33.333%;
+  border-top-width: 1px;
+  border-bottom-width: 1px;
+}
+
+.crop-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 0 solid #fff;
+}
+
+.crop-corner.top {
+  top: -4px;
+  border-top-width: 4px;
+}
+
+.crop-corner.bottom {
+  bottom: -4px;
+  border-bottom-width: 4px;
+}
+
+.crop-corner.left {
+  left: -4px;
+  border-left-width: 4px;
+}
+
+.crop-corner.right {
+  right: -4px;
+  border-right-width: 4px;
+}
+
+.cropper-spinner {
+  position: absolute;
+  display: none;
+  color: #fff;
+}
+
+.cropper-stage.busy .cropper-spinner {
+  display: block;
+}
+
+/* ---------------------------------------------------
     KEYBOARD: on Android the app shrinks when it opens, see js/tabs.js
 ----------------------------------------------------- */
 

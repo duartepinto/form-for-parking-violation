@@ -2,6 +2,7 @@
 
 // Full screen view of the photos of the report, opened by tapping a photo, to check them in detail before sending,
 // in the same quality as they are sent: swipe between photos, pinch or double tap to zoom, drag to move a zoomed photo.
+// A photo is cropped from here, see js/photoCropper.js.
 // It also shows the photos of a past report, from the History, which cannot be removed
 app.photoViewer = (function (thisModule) {
   const MAX_ZOOM = 5
@@ -28,6 +29,7 @@ app.photoViewer = (function (thisModule) {
     new window.ResizeObserver(onResize).observe(slides)
 
     document.getElementById('photo_viewer_remove').addEventListener('click', removeShownPhoto)
+    document.getElementById('photo_viewer_crop').addEventListener('click', cropShownPhoto)
   }
 
   // the numbers of the photo slots that have a photo, for example [1, 3]
@@ -60,6 +62,7 @@ app.photoViewer = (function (thisModule) {
 
   function present () {
     document.getElementById('photo_viewer_remove').classList.toggle('d-none', Boolean(urls))
+    document.getElementById('photo_viewer_crop').classList.toggle('d-none', Boolean(urls))
     modal.present()
   }
 
@@ -210,6 +213,19 @@ app.photoViewer = (function (thisModule) {
       slides.scrollLeft = Math.min(index, slides.children.length - 1) * slides.clientWidth
       updateTitle()
     }
+  }
+
+  function cropShownPhoto () {
+    const index = getShownIndex()
+    const slide = slides.children[index]
+    if (!slide) {
+      return
+    }
+    app.photoCropper.open(Number(slide.dataset.num), function () {
+      build()
+      slides.scrollLeft = index * slides.clientWidth
+      updateTitle()
+    })
   }
 
   /* === Public methods to be returned === */

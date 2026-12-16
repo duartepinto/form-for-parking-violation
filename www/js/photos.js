@@ -12,6 +12,10 @@ app.photos = (function (thisModule) {
   // tells if each photo has GPS information or if GPS info from the device
   // coincides with the place the photo was taken
   let photoWithGPS = [] // 'synced' or 'unsynced'
+  // the photos as taken or picked, before being resized, from which they are cropped, see js/photoCropper.js
+  let originalPhotosUri = []
+  // the part of the original kept, as fractions of its size { x, y, width, height }, or null for all of it
+  let photoCrops = []
 
   // imgNmbr may only be Number 1, 2, 3 or 4
   function getPhoto (imgNmbr, type, callback) {
@@ -131,6 +135,9 @@ app.photos = (function (thisModule) {
 
     photosUriOnFileSystem[imgNmbr - 1] = imageUri
     storePhotosArrays('photosUriOnFileSystem')
+    originalPhotosUri[imgNmbr - 1] = imageUri
+    photoCrops[imgNmbr - 1] = null
+    storePhotosArrays('photoCrops')
 
     if (app.functions.isThisAndroid()) {
       // this plugin is just working on android
@@ -315,10 +322,16 @@ app.photos = (function (thisModule) {
       case 'photoWithGPS':
         window.localStorage.setItem(arrayName, JSON.stringify(photoWithGPS))
         break
+      case 'photoCrops':
+        window.localStorage.setItem('originalPhotosUri', JSON.stringify(originalPhotosUri))
+        window.localStorage.setItem('photoCrops', JSON.stringify(photoCrops))
+        break
       case 'ALL':
         window.localStorage.setItem('photosUriOnFileSystem', JSON.stringify(photosUriOnFileSystem))
         window.localStorage.setItem('photosAsBase64', JSON.stringify(photosAsBase64))
         window.localStorage.setItem('photoWithGPS', JSON.stringify(photoWithGPS))
+        window.localStorage.setItem('originalPhotosUri', JSON.stringify(originalPhotosUri))
+        window.localStorage.setItem('photoCrops', JSON.stringify(photoCrops))
         break
       default:
         throw Error('Invalid option ' + arrayName)
@@ -329,6 +342,8 @@ app.photos = (function (thisModule) {
     photosUriOnFileSystem = JSON.parse(window.localStorage.getItem('photosUriOnFileSystem'))
     photosAsBase64 = JSON.parse(window.localStorage.getItem('photosAsBase64'))
     photoWithGPS = JSON.parse(window.localStorage.getItem('photoWithGPS'))
+    originalPhotosUri = JSON.parse(window.localStorage.getItem('originalPhotosUri')) || []
+    photoCrops = JSON.parse(window.localStorage.getItem('photoCrops')) || []
   }
 
   // tries to get date from file name
@@ -381,6 +396,8 @@ app.photos = (function (thisModule) {
     photosUriOnFileSystem[num - 1] = ''
     photosAsBase64[num - 1] = ''
     photoWithGPS[num - 1] = ''
+    originalPhotosUri[num - 1] = ''
+    photoCrops[num - 1] = null
     storePhotosArrays('ALL')
     app.photoData.forget(num)
     app.vehicles.forget(num)
@@ -403,6 +420,33 @@ app.photos = (function (thisModule) {
       }
       // return resized image
       callback(resizedImageUri)
+    })
+  }
+
+  function getOriginalPhotoUri (num) {
+    return originalPhotosUri[num - 1] || null
+  }
+
+  function getPhotoCrop (num) {
+    return photoCrops[num - 1] || null
+  }
+
+  // the photo num becomes the part crop of its original, see js/photoCropper.js: imageUri and dataUrl are the photo
+  // to send, and ocrUri the same part in full resolution, where the plates are read again
+  function setCroppedPhoto (num, { crop, imageUri, dataUrl, ocrUri }) {
+    photosUriOnFileSystem[num - 1] = imageUri
+    photosAsBase64[num - 1] = dataUrl
+    photoCrops[num - 1] = crop
+    storePhotosArrays('ALL')
+    app.form.displayImage(dataUrl, num)
+
+    // the plates cut out of the photo are no longer offered
+    app.vehicles.forget(num)
+    getOCRcarPlate(ocrUri, function (plates) {
+      console.log('Matrículas detetadas na foto recortada: ' + plates.map(p => p.plate).join(', '))
+      app.vehicles.addDetected(plates, num)
+    }, function (err) {
+      console.log('erro no OCR: ' + err)
     })
   }
 
@@ -433,6 +477,9 @@ app.photos = (function (thisModule) {
   thisModule.getPhotosUriOnFileSystem = getPhotosUriOnFileSystem
   thisModule.getPhotosAsBase64 = getPhotosAsBase64
   thisModule.getPhotoWithGPS = getPhotoWithGPS
+  thisModule.getOriginalPhotoUri = getOriginalPhotoUri
+  thisModule.getPhotoCrop = getPhotoCrop
+  thisModule.setCroppedPhoto = setCroppedPhoto
 
   return thisModule
 })(app.photos || {})

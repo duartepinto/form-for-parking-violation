@@ -381,6 +381,31 @@ app.file = (function (thisModule) {
       })
   }
 
+  // writes blob to the file fileName in the folder dirUri, replacing it if it exists; resolves with its file:// URI
+  function writeFile (dirUri, fileName, blob) {
+    return new Promise(function (resolve, reject) {
+      const fail = (err) => reject(Error(`Error writing ${fileName}: ${JSON.stringify(err)}`))
+      window.resolveLocalFileSystemURL(dirUri, function (dir) {
+        dir.getFile(fileName, { create: true, exclusive: false }, function (fileEntry) {
+          fileEntry.createWriter(function (writer) {
+            // an older file may be longer, so it is first emptied
+            let isTruncated = false
+            writer.onerror = fail
+            writer.onwriteend = function () {
+              if (!isTruncated) {
+                isTruncated = true
+                writer.write(blob)
+              } else {
+                resolve(fileEntry.nativeURL)
+              }
+            }
+            writer.truncate(0)
+          }, fail)
+        }, fail)
+      }, fail)
+    })
+  }
+
   function downloadFileAsDataURL (url) {
     return new Promise((resolve, reject) => {
       fetch(url)
@@ -408,6 +433,7 @@ app.file = (function (thisModule) {
   thisModule.downloadFileToDevice = downloadFileToDevice
   thisModule.uploadFileToServer = uploadFileToServer
   thisModule.resizeImage = resizeImage
+  thisModule.writeFile = writeFile
   thisModule.downloadFileAsDataURL = downloadFileAsDataURL
 
   return thisModule
